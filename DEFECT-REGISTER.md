@@ -49,6 +49,7 @@ of. The code they fixed came with it.
 | 1.8 | The migration's "commit only these files" list showed `ackage.json` for `package.json` | The git status output was trimmed whole, which removed the leading space of the first line's status column, so cutting the status off took one letter of the path | Trim only the end. A test on a tool with no rename, where the first status line starts with a space, checks each path is listed whole. Positive-controlled: the old trim fails it | GATE | eye | no |
 | 1.9 | The migration stopped on a tool that already kept its rules in AGENTS.md, with CLAUDE.md importing it | It treated any existing AGENTS.md as a conflict to merge by hand | A CLAUDE.md that imports AGENTS.md is accepted and both are kept; the report notes anything in CLAUDE.md other assistants will not see. Tested, and an AGENTS.md that is not imported is still refused | GATE | gate | no |
 | 1.10 | A new tool's feature plan, kept in the parent repo under `feature-work/<tool>/` as `guides/plan-a-long-feature.md` says, was silently ignored by git and never backed up | The scaffolder added `<name>/` to the parent's .gitignore without a leading slash, which ignores a folder of that name at any depth | The entry is `/<name>/`. The panel scaffold test checks the anchored line and that `feature-work/<name>/` stays tracked. Positive-controlled: the unanchored entry fails it | GATE | self-review | no |
+| 1.11 | A new tool was left out of the parent's .gitignore, so the parent repo would have tracked the whole tool | The scaffolder asked `git check-ignore <name>/`, and a blank line saved with Windows line endings in the parent's .gitignore makes git (2.53, Windows) call every `name/` ignored | It asks about `<name>/tool.json`, a file path, which git answers correctly. The test parent's .gitignore now has a CRLF blank line. Positive-controlled: the old `name/` question fails the panel scaffold test | GATE | eye | no |
 
 ## 2. Drift between tools
 
@@ -114,6 +115,6 @@ Every row marked **Again?** = yes, and what that says about its tag.
 
 | | |
 | --- | --- |
-| Defects recorded | 24 |
-| Fixed by a gate or a generator | 19 |
+| Defects recorded | 25 |
+| Fixed by a gate or a generator | 20 |
 | Defect classes that recurred | 0 |

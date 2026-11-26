@@ -35,7 +35,9 @@ function parentFolder(git = false) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'techne-'));
   if (git) {
     spawnSync('git', ['init', '-q'], {cwd: root, env: ENV});
-    fs.writeFileSync(path.join(root, '.gitignore'), '');
+    // Windows line endings with a blank line: git check-ignore then calls
+    // any `name/` ignored, and the scaffolder skipped its entry (register 1.11).
+    fs.writeFileSync(path.join(root, '.gitignore'), '# parent\r\n/node_modules/\r\n\r\n');
   }
   return root;
 }

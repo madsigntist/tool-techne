@@ -298,9 +298,11 @@ console.log(`  OK    kit: ${manifest.kit.join(', ')}`);
 
 // A repo in the parent folder must not track the tool. Anchored with a
 // leading slash, or it also ignores same-named folders deeper down, such
-// as a plan folder named after the tool.
+// as a plan folder named after the tool. Asks about a file inside the
+// folder, not `name/`: a blank line saved with Windows line endings makes
+// git call every `name/` ignored (register 1.11).
 if (fs.existsSync(path.join(root, '.git'))) {
-  const ignored = spawnSync('git', ['-C', root, 'check-ignore', '-q', `${name}/`]).status === 0;
+  const ignored = spawnSync('git', ['-C', root, 'check-ignore', '-q', `${name}/tool.json`]).status === 0;
   if (!ignored) {
     fs.appendFileSync(path.join(root, '.gitignore'), `\n# ${title}: its own repo\n/${name}/\n`);
     console.log('  OK    added to the parent folder\'s .gitignore');
