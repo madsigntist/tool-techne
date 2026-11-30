@@ -103,6 +103,13 @@ a person with those accounts.
 - **Walkthrough tested on other assistants**: GitHub Copilot, Gemini CLI,
   and a browser chat (ChatGPT or Claude on the web). Record what each got
   wrong in the register.
+- **A panel shell in the dashboard stack.** A tool started from the
+  scaffold gets no header or progress indicator, so each panel invents its
+  own, and one shipped without the progress indicator ui-standards requires
+  for a multi-step job. Carry one shell (sticky top bar: title, views, the
+  main picker, job status, Stop, Shut down, theme switch; then a progress
+  section with "Step N of M" and step markers) in the stack's `gui/`, and
+  have the check look for the progress markup in a stepped panel.
 
 ## Known gaps
 
