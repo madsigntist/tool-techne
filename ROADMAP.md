@@ -110,6 +110,11 @@ a person with those accounts.
   main picker, job status, Stop, Shut down, theme switch; then a progress
   section with "Step N of M" and step markers) in the stack's `gui/`, and
   have the check look for the progress markup in a stepped panel.
+- **The panel skeleton does not open the browser.** `server.mjs` in the
+  panel profile only prints the address, so `/<prefix>-panel` starts a
+  panel nobody sees (found in a new tool, 2026-12-15). The site builder's
+  server opens the default browser on listen, skipped with `--no-open` or
+  `<PREFIX>_GUI_NO_OPEN`. Move that into the skeleton (or `panel-core`).
 
 ## Known gaps
 
