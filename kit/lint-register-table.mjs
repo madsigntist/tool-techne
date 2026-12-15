@@ -104,6 +104,22 @@ const recurred = full
 check('Defect classes that recurred', recurred.length,
     `row(s) marked yes or times-N (${recurred.join(', ') || 'none'})`);
 
+// Counted from the recurrence audit, whose second cell is the tag the
+// defect carried when it came back. Only when the register states the
+// number: it is the one that says a mechanism was wrong, and it was found
+// hand-kept at 9 against 12 audit rows tagged GATE.
+const GATE_RECURRED = 'Recurrences of a GATE or GEN fix';
+if (stated(GATE_RECURRED) !== null) {
+  const audit = md.match(/^## Recurrence audit[^\n]*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m);
+  const gateRows = (audit ? audit[1].split('\n') : [])
+      .filter((l) => /^\|\s*\d/.test(l))
+      .map((l) => l.split('|').slice(1, -1))
+      .filter((c) => /^\**\s*(GATE|GEN)\b/.test((c[1] ?? '').trim()))
+      .map((c) => c[0].trim());
+  check(GATE_RECURRED, gateRows.length,
+      `audit row(s) tagged GATE or GEN (${gateRows.join(', ') || 'none'})`);
+}
+
 console.log(`\n=== defect register ===`);
 console.log(`${unique.size} defect(s), ${recurred.length} recurrence(s)\n`);
 
