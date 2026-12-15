@@ -149,8 +149,9 @@ export function createJobs(root) {
    * @param {!http.ServerResponse} res Response to stream into.
    * @param {string} label Shown while it runs.
    * @param {!Array<string>} argv Script and arguments, validated already.
-   * @param {function(?number)=} onClose Called with the exit code, or null
-   *     when it was stopped, before the response ends.
+   * @param {function(?number, string)=} onClose Called with the exit code,
+   *     or null when it was stopped, and the output's last 6000 characters,
+   *     before the response ends.
    * @return {boolean} Whether it started.
    */
   function start(res, label, argv, onClose) {
@@ -168,7 +169,13 @@ export function createJobs(root) {
       windowsHide: true,
     });
     job = {label, child, started: Date.now()};
-    const out = (d) => res.write(d.toString().replace(/\x1b\[[0-9;]*m/g, ''));
+    // The end of the output goes to onClose, for the run's plain result.
+    let tail = '';
+    const out = (d) => {
+      const text = d.toString().replace(/\x1b\[[0-9;]*m/g, '');
+      tail = (tail + text).slice(-6000);
+      res.write(text);
+    };
     child.stdout.on('data', out);
     child.stderr.on('data', out);
     child.on('close', (code) => {
@@ -176,7 +183,7 @@ export function createJobs(root) {
       job = null;
       if (onClose) {
         try {
-          onClose(code);
+          onClose(code, tail);
         } catch {
           /* a follow-up must never leave the response open */
         }

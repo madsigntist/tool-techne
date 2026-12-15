@@ -375,7 +375,7 @@ test('guard: scaffolded guard locks tool files and opens data/', () => {
   assert.match(viaLink, /"deny"/, 'an edit through a symlink got past the guard');
 });
 
-test('kit: an edited copy fails the check, and sync repairs it', () => {
+test('kit: an edited copy fails the check, sync keeps it, --force repairs it', () => {
   const root = parentFolder();
   const t = scaffold(root, ['--name', 'demo-kit', '--profile', 'panel', '--prefix', 'dk', '--node', '18']);
   assert.equal(t.status, 0, t.out);
@@ -390,8 +390,37 @@ test('kit: an edited copy fails the check, and sync repairs it', () => {
   assert.ok(hasFail(checkTool(t.dir), /no module named "no-such-module"/));
   m.kit.pop();
   fs.writeFileSync(path.join(t.dir, 'tool.json'), JSON.stringify(m));
-  const sync = spawnSync(process.execPath, [path.join(HERE, 'scripts', 'kit.mjs'), 'sync', 'demo-kit', '--root', root], {encoding: 'utf8'});
+  const kitSync = (...extra) => spawnSync(process.execPath, [path.join(HERE, 'scripts', 'kit.mjs'), 'sync', 'demo-kit', '--root', root, ...extra], {encoding: 'utf8'});
+  // Register 2.4: a copy matching no kit version holds a change the kit
+  // lacks. Sync restores what is missing and keeps the edit, and says so.
+  const edited = fs.readFileSync(path.join(t.dir, 'gui', 'panel-core.mjs'), 'utf8');
+  const kept = kitSync();
+  assert.equal(kept.status, 1, kept.stdout + kept.stderr);
+  assert.match(kept.stdout, /kept {2}gui\/panel-core\.mjs/);
+  assert.equal(fs.readFileSync(path.join(t.dir, 'gui', 'panel-core.mjs'), 'utf8'), edited, 'sync overwrote a copy ahead of the kit');
+  assert.ok(fs.existsSync(path.join(t.dir, 'scripts', 'check-secrets.mjs')), 'a missing copy is still restored');
+  const forced = kitSync('--force');
+  assert.equal(forced.status, 0, forced.stdout + forced.stderr);
+  assert.ok(!checkTool(t.dir).fails.some((f) => /^kit:/.test(f)), JSON.stringify(checkTool(t.dir).fails));
+});
+
+test('kit: sync replaces a copy that matches an older kit version without --force', (ctx) => {
+  const git = (...a) => spawnSync('git', ['-C', HERE, ...a], {encoding: 'utf8'});
+  const commits = git('log', '--format=%H', '--', 'kit/panel-core.mjs').stdout.split('\n').filter(Boolean);
+  if (commits.length < 2) {
+    ctx.skip('kit/panel-core.mjs has only one version in this checkout');
+    return;
+  }
+  const root = parentFolder();
+  const t = scaffold(root, ['--name', 'demo-old', '--profile', 'panel', '--prefix', 'do', '--node', '18']);
+  assert.equal(t.status, 0, t.out);
+  const old = git('show', `${commits.at(-1)}:kit/panel-core.mjs`).stdout;
+  const copy = path.join(t.dir, 'gui', 'panel-core.mjs');
+  fs.writeFileSync(copy, old);
+  assert.notEqual(old.replace(/\r\n/g, '\n'), fs.readFileSync(path.join(HERE, 'kit', 'panel-core.mjs'), 'utf8').replace(/\r\n/g, '\n'), 'the oldest version should differ from the current one');
+  const sync = spawnSync(process.execPath, [path.join(HERE, 'scripts', 'kit.mjs'), 'sync', 'demo-old', '--root', root], {encoding: 'utf8'});
   assert.equal(sync.status, 0, sync.stdout + sync.stderr);
+  assert.match(sync.stdout, /was behind/);
   assert.ok(!checkTool(t.dir).fails.some((f) => /^kit:/.test(f)), JSON.stringify(checkTool(t.dir).fails));
 });
 

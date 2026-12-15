@@ -181,7 +181,7 @@ if (!dests) {
 // The tool's own setup steps, after the standard ones.
 for (const extra of Array.isArray(manifest.setupExtra) ? manifest.setupExtra : []) {
   console.log(`\n  --- ${extra}\n`);
-  const r = spawnSync(process.execPath, [extra, ...(CHECK ? ['--check'] : [])], {cwd: ROOT, stdio: 'inherit'});
+  const r = spawnSync(process.execPath, [extra, ...(CHECK ? ['--check'] : [])], {cwd: ROOT, stdio: 'inherit', windowsHide: true});
   console.log('');
   step(r.status === 0, `This tool's own setup (${extra})`, 'Read its output above.');
 }

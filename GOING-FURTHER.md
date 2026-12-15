@@ -109,6 +109,11 @@ node tool-techne/scripts/kit.mjs sync --all   update them
 node tool-techne/scripts/check-standard.mjs --all
 ```
 
+Sync replaces only copies it knows are old. If someone changed a tool's
+copy instead of the kit, sync keeps that copy and tells you, so the change
+is not lost. Move the change into `tool-techne/kit/`, then sync again.
+`--force` replaces it anyway.
+
 Documents are never updated this way. They are each tool's own.
 
 ## Bringing an older tool over

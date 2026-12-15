@@ -113,13 +113,6 @@ a person with those accounts.
 
 ## Known gaps
 
-- **Sync overwrites a copy that is ahead of the kit** (register 2.4). It
-  should refuse a copy that matches no version the kit has ever had. Two
-  copies are ahead now: blp-builder `gui/panel-core.mjs` (keeps the last
-  6000 characters of output for `onClose`) and oneshop-site-builder
-  `scripts/install.mjs` (`windowsHide` on the setupExtra spawn). Bring
-  both into the kit before the next `sync --all`.
-
 - The `app` profile has no scaffold beyond empty `core/`, `modules/` and
   `deploy/`.
 - The guard and the setup hook are Claude Code only. The pre-commit hook

@@ -93,7 +93,9 @@ Code every tool needs in exactly the same form lives once, in
 `tool-techne/kit/`, and is copied into each tool by
 `node tool-techne/scripts/kit.mjs sync`. Each copy must match the kit.
 **Checked.** A fix is made in the kit and synced to every tool, never made
-in one tool's copy.
+in one tool's copy. Sync replaces a copy only when it matches a version the
+kit has had; one that matches none is kept and named, and `--force`
+replaces it.
 
 | Module | Lands at | For | Required |
 | --- | --- | --- | --- |
@@ -379,7 +381,7 @@ node tool-techne/scripts/check-standard.mjs --all        every tool beside tool-
 node tool-techne/scripts/check-standard.mjs --list       names, kinds, stacks, ports
 node tool-techne/scripts/check-standard.mjs --registers  every tool's register lint
 node tool-techne/scripts/kit.mjs status                  which kit copies differ
-node tool-techne/scripts/kit.mjs sync --all              copy the kit into every tool
+node tool-techne/scripts/kit.mjs sync --all              copy the kit into every tool, keeping copies ahead of it
 ```
 
 ## Bringing an existing tool over
