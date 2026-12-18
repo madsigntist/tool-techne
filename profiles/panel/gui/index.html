@@ -34,6 +34,17 @@
       --status-green: #24a148;
       --status-blue: #0043ce;
       --status-gray: #6f6f6f;
+      --layer-02: #ffffff;
+      --background-inverse: #393939;
+      --text-inverse: #ffffff;
+      --link-primary: #0f62fe;
+      --shadow: #0000004d;
+      --status-yellow: #f1c21b;
+      --status-yellow-outline: #8e6a00;
+      --notification-background-error: #fff1f1;
+      --notification-background-success: #defbe6;
+      --notification-background-info: #edf5ff;
+      --notification-background-warning: #fcf4d6;
 
       --spacing-02: 0.25rem;
       --spacing-03: 0.5rem;
@@ -65,6 +76,17 @@
         --status-green: #42be65;
         --status-blue: #4589ff;
         --status-gray: #8d8d8d;
+        --layer-02: #393939;
+        --background-inverse: #f4f4f4;
+        --text-inverse: #161616;
+        --link-primary: #78a9ff;
+        --shadow: #000000cc;
+        --status-yellow: #f1c21b;
+        --status-yellow-outline: #f1c21b;
+        --notification-background-error: #393939;
+        --notification-background-success: #393939;
+        --notification-background-info: #393939;
+        --notification-background-warning: #393939;
       }
     }
 
@@ -374,6 +396,8 @@
     </form>
   </dialog>
 
+  <!-- The kit's toasts, notifications and old-code banner. -->
+  <script src="/feedback.js"></script>
   <script>
     (function () {
       'use strict';
@@ -385,6 +409,11 @@
       const stopBtn = document.getElementById('stop');
       const dialog = document.getElementById('confirm');
       const confirmInput = document.getElementById('confirm-input');
+      const runSection = document.getElementById('actions');
+      const {notify, onLog} = window.PanelFeedback;
+      onLog((text) => {
+        out.textContent += `\n${text}\n`;
+      });
 
       /**
        * Shows the job state as text and as a status shape.
@@ -441,6 +470,8 @@
           if (!res.ok) {
             const {error} = await res.json();
             setStatus('error', `${action} did not start: ${error}`);
+            notify(runSection, {kind: 'error', title: `${action} did not start`,
+              text: error});
             return;
           }
           const reader = res.body.getReader();
@@ -457,10 +488,15 @@
           const code = end ? end[1] : '';
           if (code === '0') {
             setStatus('ok', `${action} finished.`);
+            notify(runSection, {kind: 'success', title: `${action} finished`});
           } else {
             setStatus('error',
                 `${action} stopped (exit ${code || 'unknown'}). ` +
                 'The output above says why.');
+            notify(runSection, {kind: 'error', title: `${action} stopped`,
+              text: 'The details say why. Fix that, then run it again.',
+              details: out.textContent.trim().split('\n').slice(-20)
+                  .join('\n')});
           }
         } catch (e) {
           setStatus('error',

@@ -126,9 +126,18 @@ export const KIT = {
   'setup-check': 'scripts/hooks/setup-check.mjs',
   'tool-guard': 'scripts/hooks/tool-guard.mjs',
   'panel-core': 'gui/panel-core.mjs',
+  'panel-feedback': 'gui/feedback.js',
   'release': 'scripts/release.mjs',
   'brief': 'scripts/brief.mjs',
 };
+/**
+ * @param {string} module A kit module name.
+ * @return {string} Its source file in kit/, named for the module with the
+ *     extension of where it lands (.mjs, or .js for page code).
+ */
+export function kitFile(module) {
+  return `${module}${path.extname(KIT[module] || '.mjs')}`;
+}
 /**
  * Every tool carries these. The register lint is required too, but may be
  * one of the two kit modules or the tool's own (one that also counts the
@@ -154,7 +163,7 @@ export function kitState(dir, modules) {
     if (!dest) return {module, dest: '', state: 'unknown'};
     const mine = path.join(dir, dest);
     if (!fs.existsSync(mine)) return {module, dest, state: 'missing'};
-    const same = readText(mine) === readText(path.join(KIT_DIR, `${module}.mjs`));
+    const same = readText(mine) === readText(path.join(KIT_DIR, kitFile(module)));
     return {module, dest, state: same ? 'same' : 'differs'};
   });
 }

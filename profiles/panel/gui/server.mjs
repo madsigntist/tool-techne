@@ -27,7 +27,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createJobs, detach, localOnly, readBody, send} from './panel-core.mjs';
+import {createJobs, detach, localOnly, panelSelf, readBody, send} from './panel-core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'data');
@@ -92,6 +92,8 @@ const server = http.createServer(async (req, res) => {
   if (!localOnly(req, res)) return;
   const u = new URL(req.url, 'http://localhost');
   try {
+    // The old-code banner, Restart panel and gui/feedback.js.
+    if (self(req, res, u)) return;
     if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/index.html')) {
       res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'});
       return fs.createReadStream(path.join(ROOT, 'gui', 'index.html')).pipe(res);
@@ -116,6 +118,13 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     return send(res, 400, {error: e.message});
   }
+});
+
+const self = panelSelf({
+  root: ROOT,
+  server,
+  logFile: path.join(ROOT, 'gui', 'panel.log'),
+  running: jobs.running,
 });
 
 server.listen(PORT, '127.0.0.1', () => {

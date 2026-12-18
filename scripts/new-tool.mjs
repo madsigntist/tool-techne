@@ -17,7 +17,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {
-  KIT, KIT_DEFAULT, KIT_DIR, NODE_FLOOR, PROFILES, PYTHON_FLOOR,
+  KIT, KIT_DEFAULT, KIT_DIR, kitFile, NODE_FLOOR, PROFILES, PYTHON_FLOOR,
   STACKS, STANDARD,
   checkTool, defaultStack, discover, nextPort, readManifest,
 } from './lib/standard.mjs';
@@ -259,7 +259,7 @@ manifest.standard = STANDARD;
 manifest.test = STACKS[stack].test;
 if (!port) delete manifest.portEnv;
 manifest.kit = [...KIT_DEFAULT];
-if (profile === 'panel') manifest.kit.push('panel-core', 'check-colors');
+if (profile === 'panel') manifest.kit.push('panel-core', 'panel-feedback', 'check-colors');
 if (guard) {
   manifest.guard = {open: ['data']};
   manifest.kit.push('tool-guard');
@@ -292,7 +292,7 @@ console.log('  OK    stack, profile and options merged');
 for (const k of manifest.kit) {
   const to = path.join(dest, KIT[k]);
   fs.mkdirSync(path.dirname(to), {recursive: true});
-  fs.copyFileSync(path.join(KIT_DIR, `${k}.mjs`), to);
+  fs.copyFileSync(path.join(KIT_DIR, kitFile(k)), to);
 }
 console.log(`  OK    kit: ${manifest.kit.join(', ')}`);
 

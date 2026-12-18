@@ -37,7 +37,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {KIT, KIT_DIR, checkTool, readManifest} from './lib/standard.mjs';
+import {KIT, KIT_DIR, checkTool, kitFile, readManifest} from './lib/standard.mjs';
 import {applyUpgrades} from './lib/upgrades.mjs';
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -215,7 +215,7 @@ ok(`tool.json updated${checkScript ? `, and npm run ${checkScript} runs scripts/
 for (const k of kit) {
   const to = at(KIT[k]);
   fs.mkdirSync(path.dirname(to), {recursive: true});
-  fs.copyFileSync(path.join(KIT_DIR, `${k}.mjs`), to);
+  fs.copyFileSync(path.join(KIT_DIR, kitFile(k)), to);
 }
 ok(`kit copied: ${kit.join(', ')}`);
 

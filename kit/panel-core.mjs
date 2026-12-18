@@ -14,12 +14,14 @@
  *   - createJobs(): one job at a time, spawned as `node <argv>` with no
  *     shell, output streamed back, Stop ending the whole process tree.
  *   - detach(): `--detach` relaunches the panel as its own process.
+ *   - panelSelf(): the old-code check and Restart panel.
  *
  * What stays in each tool's gui/server.mjs: its ACTIONS table, input
  * validation, LIVE set, routes and anything it does when a job ends.
  */
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
+import path from 'node:path';
 
 /**
  * With `--detach`, relaunches this script as its own background process,
@@ -194,4 +196,91 @@ export function createJobs(root) {
   }
 
   return {running: () => (job ? job.label : null), start, stop};
+}
+
+/**
+ * Tells the page when the panel's own code changed on disk since it
+ * started, and restarts the panel on the new code from a button.
+ *
+ * Why: a panel imports its modules once, so a change to them is invisible
+ * until it restarts. Panels have shown old results after a change, and a
+ * new feature has looked missing because the panel on screen was the one
+ * from before it (register 2.5). The page
+ * (gui/feedback.js, kit module "panel-feedback") asks /api/code and shows
+ * a banner with Restart panel.
+ *
+ * Handles three routes, so each server adds one line:
+ *   GET  /api/code      {changed: [files changed since start]}
+ *   POST /api/restart   starts a fresh copy once this one lets go of the
+ *                       port; 409 while a job runs
+ *   GET  /feedback.js   the page half
+ *
+ * @param {{root: string, server: !http.Server, logFile: string,
+ *     running: function(): ?string, dirs: (!Array<string>|undefined)}} o
+ *     dirs are the folders, relative to root, whose .mjs and .js files
+ *     the panel loads once (default gui, lib, scripts/lib; missing ones
+ *     are skipped).
+ * @return {function(!http.IncomingMessage, !http.ServerResponse, !URL):
+ *     boolean} Handles the request and returns true when it is one of the
+ *     three, else returns false.
+ */
+export function panelSelf({root, server, logFile, running, dirs = ['gui', 'lib', 'scripts/lib']}) {
+  const watched = dirs.map((d) => path.join(root, d)).filter((d) => fs.existsSync(d));
+  const files = () => watched.flatMap((d) => fs.readdirSync(d)
+    .filter((n) => /\.(mjs|js)$/.test(n))
+    .map((n) => path.join(d, n)));
+  // The newest file at start, not the clock: a file dated ahead of the
+  // clock would otherwise read as changed in every fresh copy.
+  const started = Math.max(0, ...files().map((f) => fs.statSync(f).mtimeMs));
+  const changed = () => files()
+    .filter((f) => fs.statSync(f).mtimeMs > started)
+    .map((f) => path.relative(root, f).replaceAll('\\', '/'));
+
+  // A copy started by /api/restart may find the port still held for a
+  // moment by the one it replaces: it tries again for up to 10 seconds.
+  let tries = 0;
+  server.on('error', (e) => {
+    if (e.code === 'EADDRINUSE' && process.env.PANEL_RESTART && tries++ < 33) {
+      setTimeout(() => server.listen(e.port, e.address), 300);
+      return;
+    }
+    throw e;
+  });
+
+  return (req, res, u) => {
+    if (req.method === 'GET' && u.pathname === '/api/code') {
+      send(res, 200, {changed: changed()});
+      return true;
+    }
+    if (req.method === 'GET' && u.pathname === '/feedback.js') {
+      res.writeHead(200, {'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache'});
+      fs.createReadStream(path.join(root, 'gui', 'feedback.js')).pipe(res);
+      return true;
+    }
+    if (req.method === 'POST' && u.pathname === '/api/restart') {
+      const job = running();
+      if (job) {
+        send(res, 409, {error: `${job} is running. Wait for it, or stop it, then restart.`});
+        return true;
+      }
+      send(res, 200, {restarting: true});
+      console.log('\n  Restarting from the panel on the code on disk.\n');
+      const args = process.argv.slice(1).filter((a) => a !== '--detach');
+      server.close(() => {
+        const fd = fs.openSync(logFile, 'w');
+        spawn(process.execPath, [...process.execArgv, ...args, '--no-open'], {
+          cwd: process.cwd(),
+          env: {...process.env, PANEL_DETACHED: '1', PANEL_RESTART: '1'},
+          detached: true,
+          stdio: ['ignore', fd, fd],
+          windowsHide: true,
+        }).unref();
+        fs.closeSync(fd);
+        process.exit(0);
+      });
+      server.closeAllConnections();
+      return true;
+    }
+    return false;
+  };
 }

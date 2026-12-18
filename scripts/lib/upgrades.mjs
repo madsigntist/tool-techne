@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {KIT, KIT_DIR, KIT_REQUIRED} from './standard.mjs';
+import {KIT, KIT_DIR, KIT_REQUIRED, kitFile} from './standard.mjs';
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SKELETON = path.join(HERE, 'skeleton', 'core');
@@ -66,7 +66,7 @@ export const UPGRADES = [
       m.kit = kit;
       for (const k of kit.filter((x) => KIT[x])) {
         const to = path.join(dir, KIT[k]);
-        const src = path.join(KIT_DIR, `${k}.mjs`);
+        const src = path.join(KIT_DIR, kitFile(k));
         const same = fs.existsSync(to) && fs.readFileSync(to, 'utf8').replace(/\r\n/g, '\n') === fs.readFileSync(src, 'utf8');
         if (!same) {
           fs.mkdirSync(path.dirname(to), {recursive: true});

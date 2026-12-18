@@ -380,7 +380,7 @@ test('kit: an edited copy fails the check, sync keeps it, --force repairs it', (
   const t = scaffold(root, ['--name', 'demo-kit', '--profile', 'panel', '--prefix', 'dk', '--node', '18']);
   assert.equal(t.status, 0, t.out);
   const m = JSON.parse(fs.readFileSync(path.join(t.dir, 'tool.json'), 'utf8'));
-  assert.deepEqual(m.kit, ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release', 'brief', 'panel-core', 'check-colors']);
+  assert.deepEqual(m.kit, ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release', 'brief', 'panel-core', 'panel-feedback', 'check-colors']);
   fs.appendFileSync(path.join(t.dir, 'gui', 'panel-core.mjs'), '\n// local edit\n');
   assert.ok(hasFail(checkTool(t.dir), /kit: gui\/panel-core\.mjs differs from the kit/));
   fs.rmSync(path.join(t.dir, 'scripts', 'check-secrets.mjs'));
@@ -920,6 +920,57 @@ test('panel-core: refuses other hosts and origins, runs one job', async () => {
     assert.ok(Date.now() - started < 15_000, 'Stop ended the job, not its own timer');
   } finally {
     await req('POST', '/api/shutdown');
+    server.kill();
+  }
+});
+
+test('panel-core: says when its code changed, and restarts on the new code', async () => {
+  const root = parentFolder();
+  const t = scaffold(root, ['--name', 'demo-restart', '--profile', 'panel', '--prefix', 'dr', '--node', '18']);
+  assert.equal(t.status, 0, t.out);
+  const serverFile = path.join(t.dir, 'gui', 'server.mjs');
+  fs.writeFileSync(serverFile, fs.readFileSync(serverFile, 'utf8')
+    .replace('const ACTIONS = {\n', 'const ACTIONS = {\n  wait: () => [\'-e\', \'setTimeout(() => {}, 60000)\'],\n'));
+  const port = 4980 + Math.floor(Math.random() * 9);
+  const {spawn} = await import('node:child_process');
+  const http = await import('node:http');
+  const server = spawn(process.execPath, ['gui/server.mjs', '--no-open'], {cwd: t.dir, env: {...process.env, DR_PORT: String(port)}});
+  await new Promise((r) => server.stdout.once('data', r));
+  const req = (method, p, body = '') => new Promise((resolve, reject) => {
+    const r = http.request({host: '127.0.0.1', port, method, path: p}, (res) => {
+      let s = '';
+      res.on('data', (d) => (s += d));
+      res.on('end', () => resolve({status: res.statusCode, body: s}));
+    });
+    r.on('error', reject);
+    r.end(body);
+  });
+  const changed = async () => JSON.parse((await req('GET', '/api/code')).body).changed;
+  try {
+    assert.deepEqual(await changed(), []);
+    const page = await req('GET', '/feedback.js');
+    assert.equal(page.status, 200);
+    assert.match(page.body, /window\.PanelFeedback/);
+    const later = new Date(Date.now() + 5000);
+    fs.utimesSync(serverFile, later, later);
+    assert.deepEqual(await changed(), ['gui/server.mjs']);
+
+    const waiting = req('POST', '/api/run', JSON.stringify({action: 'wait'}));
+    await new Promise((r) => setTimeout(r, 500));
+    assert.equal((await req('POST', '/api/restart')).status, 409, 'no restart while a job runs');
+    await req('POST', '/api/stop');
+    await waiting;
+
+    assert.equal((await req('POST', '/api/restart')).status, 200);
+    await new Promise((r) => server.once('exit', r));
+    let fresh = null;
+    for (let i = 0; i < 40 && fresh === null; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      fresh = await changed().catch(() => null);
+    }
+    assert.deepEqual(fresh, [], 'the new copy answers and has no changed code');
+  } finally {
+    await req('POST', '/api/shutdown').catch(() => {});
     server.kill();
   }
 });

@@ -59,6 +59,7 @@ of. The code they fixed came with it.
 | 2.2 | A fix to the register lint reached one tool's copy and not another's, which kept miscounting | Each tool carried a hand-copied lint, and nothing connected the copies | Shared scripts are kit modules with one source in `kit/`, and the check fails a tool whose copy differs. Positive-controlled in `test/standard.test.mjs` | GATE | reviewer | no |
 | 2.3 | A register's "Recurrences of a GATE or GEN fix" said 9 when its recurrence audit had 12 rows tagged GATE, and nothing noticed | The table lint checked three of the four headline numbers. The fourth was kept by hand, and it is the one that says a check was built wrong | `lint-register-table` counts the audit rows whose tag cell starts with GATE or GEN and fails when the stated number differs. Only when a register states that number, so a register without it is unaffected. Positive-controlled: it failed the stale register, 10 against 13 | GATE | reviewer | no |
 | 2.4 | `kit.mjs sync --all` replaced two tools' copies that were newer than the kit with the kit's older code: one panel lost a feature that keeps the end of a job's output, one install script lost `windowsHide` | Sync treated any copy that differs as stale. A change made in a tool's copy first, against the rule, looked the same as an old copy, and sync overwrote it without saying what it removed | Sync replaces a differing copy only when it matches a version of that kit module in tool-techne's git history. A copy that matches none is kept, named, and sync exits 1; `--force` replaces it. Without git history the age cannot be told and the copy is kept the same way. `status` labels copies `behind` or `ahead`. Both tools' changes were moved into the kit. Tests: an edited copy survives sync and `--force` replaces it; a copy of an older kit version is replaced without `--force`. Positive-controlled: the old `kit.mjs` fails both | GATE | self-review | no |
+| 2.5 | Panels kept serving the code they started with after their code changed, so a new feature looked missing and old results showed, with nothing on screen to say so. Only one panel had a warning and a restart, written by hand | A panel imports its modules once. The warning and restart lived in one tool's server and page, not the kit, so no other panel had them | `panelSelf()` in the `panel-core` kit module answers `/api/code` and `/api/restart`; the new `panel-feedback` kit module (`gui/feedback.js`) shows the banner with Restart panel, and toasts and inline notifications from the panel's tokens. The panel profile uses both. Test: a changed file is listed, restart is refused while a job runs, and the fresh copy answers with nothing changed. Positive-controlled: with detection broken the test fails | GEN | eye | no |
 
 ## 3. Downloads
 
@@ -117,6 +118,6 @@ Every row marked **Again?** = yes, and what that says about its tag.
 
 | | |
 | --- | --- |
-| Defects recorded | 27 |
-| Fixed by a gate or a generator | 22 |
+| Defects recorded | 28 |
+| Fixed by a gate or a generator | 23 |
 | Defect classes that recurred | 0 |

@@ -29,7 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {KIT, KIT_DIR, discover, kitState, readManifest} from './lib/standard.mjs';
+import {KIT, KIT_DIR, discover, kitFile, kitState, readManifest} from './lib/standard.mjs';
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -66,7 +66,7 @@ function pastVersions(module) {
   const git = (...a) => spawnSync('git', ['-C', HERE, ...a],
       {encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024});
   const log = git('log', '--follow', '--name-only', '--format=%H', '--',
-      `kit/${module}.mjs`);
+      `kit/${kitFile(module)}`);
   const lines = log.status === 0 ? log.stdout.split('\n').filter(Boolean) : [];
   let found = null;
   if (lines.length) {
@@ -126,7 +126,7 @@ for (const dir of tools) {
     }
     if (cmd === 'sync' && s.state !== 'same') {
       fs.mkdirSync(path.dirname(to), {recursive: true});
-      fs.copyFileSync(path.join(KIT_DIR, `${s.module}.mjs`), to);
+      fs.copyFileSync(path.join(KIT_DIR, kitFile(s.module)), to);
       console.log(`    sync  ${s.dest}  (${s.module}, was ${how})`);
     } else {
       if (s.state !== 'same') drift += 1;
