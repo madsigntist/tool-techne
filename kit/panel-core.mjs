@@ -14,7 +14,8 @@
  *   - createJobs(): one job at a time, spawned as `node <argv>` with no
  *     shell, output streamed back, Stop ending the whole process tree.
  *   - detach(): `--detach` relaunches the panel as its own process.
- *   - panelSelf(): the old-code check and Restart panel.
+ *   - panelSelf(): the old-code check, Restart panel, and the kit's page
+ *     files (feedback.js, panel-ui.js, tokens.css).
  *
  * What stays in each tool's gui/server.mjs: its ACTIONS table, input
  * validation, LIVE set, routes and anything it does when a job ends.
@@ -199,6 +200,16 @@ export function createJobs(root) {
 }
 
 /**
+ * The kit's page files panelSelf() serves from gui/, when the tool has
+ * them: the address, then the file and its type.
+ */
+const KIT_PAGE_FILES = {
+  '/feedback.js': ['feedback.js', 'text/javascript'],
+  '/panel-ui.js': ['panel-ui.js', 'text/javascript'],
+  '/tokens.css': ['tokens.css', 'text/css'],
+};
+
+/**
  * Tells the page when the panel's own code changed on disk since it
  * started, and restarts the panel on the new code from a button.
  *
@@ -209,11 +220,13 @@ export function createJobs(root) {
  * (gui/feedback.js, kit module "panel-feedback") asks /api/code and shows
  * a banner with Restart panel.
  *
- * Handles three routes, so each server adds one line:
+ * Handles these routes, so each server adds one line:
  *   GET  /api/code      {changed: [files changed since start]}
  *   POST /api/restart   starts a fresh copy once this one lets go of the
  *                       port; 409 while a job runs
- *   GET  /feedback.js   the page half
+ *   GET  /feedback.js   the kit's page files, from gui/, when the tool
+ *   GET  /panel-ui.js   has them (kit modules panel-feedback, panel-ui
+ *   GET  /tokens.css    and panel-tokens)
  *
  * @param {{root: string, server: !http.Server, logFile: string,
  *     running: function(): ?string, dirs: (!Array<string>|undefined)}} o
@@ -221,8 +234,8 @@ export function createJobs(root) {
  *     the panel loads once (default gui, lib, scripts/lib; missing ones
  *     are skipped).
  * @return {function(!http.IncomingMessage, !http.ServerResponse, !URL):
- *     boolean} Handles the request and returns true when it is one of the
- *     three, else returns false.
+ *     boolean} Handles the request and returns true when it is one of
+ *     these, else returns false.
  */
 export function panelSelf({root, server, logFile, running, dirs = ['gui', 'lib', 'scripts/lib']}) {
   const watched = dirs.map((d) => path.join(root, d)).filter((d) => fs.existsSync(d));
@@ -252,9 +265,10 @@ export function panelSelf({root, server, logFile, running, dirs = ['gui', 'lib',
       send(res, 200, {changed: changed()});
       return true;
     }
-    if (req.method === 'GET' && u.pathname === '/feedback.js') {
-      res.writeHead(200, {'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache'});
-      fs.createReadStream(path.join(root, 'gui', 'feedback.js')).pipe(res);
+    const kitFile = KIT_PAGE_FILES[u.pathname];
+    if (req.method === 'GET' && kitFile && fs.existsSync(path.join(root, 'gui', kitFile[0]))) {
+      res.writeHead(200, {'Content-Type': `${kitFile[1]}; charset=utf-8`, 'Cache-Control': 'no-cache'});
+      fs.createReadStream(path.join(root, 'gui', kitFile[0])).pipe(res);
       return true;
     }
     if (req.method === 'POST' && u.pathname === '/api/restart') {

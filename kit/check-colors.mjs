@@ -17,6 +17,11 @@
  * color or a color function (rgb, hsl, hwb, lab, lch, oklab, oklch) is a
  * finding. Named colors (white, red) are not looked for.
  *
+ * It also fails a token used with no value anywhere: var(--name) with no
+ * fallback, in those files or in .js files beside them, when no file there
+ * defines --name. Such a rule draws with no color at all, silently; the
+ * same missing tokens were once added to three panels by hand on one day.
+ *
  * Usage:
  *   node scripts/check-colors.mjs
  *
@@ -44,13 +49,13 @@ function scanPaths() {
  * @param {string} p A file or folder, relative to the tool.
  * @return {!Array<string>} Every .html and .css file at or under it.
  */
-function files(p) {
+function files(p, re = /\.(html?|css)$/i) {
   const abs = path.join(ROOT, p);
   if (!fs.existsSync(abs)) return [];
-  if (fs.statSync(abs).isFile()) return /\.(html?|css)$/i.test(abs) ? [abs] : [];
+  if (fs.statSync(abs).isFile()) return re.test(abs) ? [abs] : [];
   return fs.readdirSync(abs, {withFileTypes: true})
       .filter((e) => !(e.isDirectory() && SKIP_DIRS.has(e.name)))
-      .flatMap((e) => files(path.join(p, e.name)));
+      .flatMap((e) => files(path.join(p, e.name), re));
 }
 
 /**
@@ -118,8 +123,31 @@ function scanFile(file) {
   return found;
 }
 
-const list = scanPaths().flatMap(files);
+/**
+ * Tokens used with no fallback that no scanned file defines.
+ * @param {!Array<string>} all Every .html, .css and .js file scanned.
+ * @return {!Array<{file: string, line: number, value: string}>} Findings.
+ */
+function undefinedTokens(all) {
+  const texts = all.map((f) => ({f, text: fs.readFileSync(f, 'utf8')}));
+  const defined = new Set(texts.flatMap(({text}) => [
+    ...[...text.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]),
+    ...[...text.matchAll(/setProperty\(\s*["'`](--[\w-]+)/g)].map((m) => m[1]),
+  ]));
+  return texts.flatMap(({f, text}) => [...text.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)]
+      .filter((m) => !defined.has(m[1]))
+      .map((m) => ({file: path.relative(ROOT, f).split(path.sep).join('/'), line: lineAt(text, m.index), value: m[1]})));
+}
+
+const list = scanPaths().flatMap((p) => files(p));
 const findings = list.flatMap((f) => scanFile(f).map((x) => ({...x, file: path.relative(ROOT, f)})));
+const missing = undefinedTokens(scanPaths().flatMap((p) => files(p, /\.(html?|css|m?js)$/i)));
+if (missing.length) {
+  console.log(`FAIL  ${missing.length} token(s) used with no value defined anywhere:`);
+  for (const m of missing) console.log(`  ${m.file}:${m.line}  var(${m.value})`);
+  console.log('Define it in the token block (or the kit\'s tokens.css), or give var() a fallback.');
+  process.exitCode = 1;
+}
 if (findings.length) {
   console.log(`FAIL  ${findings.length} color value(s) outside the token block:`);
   for (const f of findings) {
@@ -128,4 +156,4 @@ if (findings.length) {
   console.log('Add a token in :root (light and dark) and use var(--token) here.');
   process.exit(1);
 }
-console.log(`PASS  no color values outside the token block (${list.length} file(s))`);
+if (!missing.length) console.log(`PASS  no color values outside the token block, no undefined token (${list.length} file(s))`);

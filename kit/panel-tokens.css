@@ -1,0 +1,124 @@
+/*
+ * A panel's design tokens: every color, space, size and type value the
+ * panel and the kit's page files (feedback.js, panel-ui.js) use.
+ *
+ * TOOL-KIT MODULE "panel-tokens". The source is tool-techne/kit/. Never
+ * edit a tool's copy: edit the source, then run
+ * `node tool-techne/scripts/kit.mjs sync --all`. The standard check fails
+ * a tool whose copy differs from the source.
+ *
+ * Load it first in the head: <link rel="stylesheet" href="/tokens.css">.
+ * panelSelf() in panel-core.mjs serves it. A tool that needs a value of
+ * its own defines it in its page after this file; a token the kit should
+ * have goes here, so every panel gets it.
+ *
+ * Why one file: each panel kept its own copy of the token block, and a
+ * component that used a token its panel lacked drew with no color at all.
+ * The same missing tokens were added to three panels by hand on one day.
+ *
+ * Values are IBM Carbon v11 (Apache-2.0): White theme for light, Gray 100
+ * for dark, with a darker page background. Each color is written once, as
+ * light-dark(light, dark), so the two themes cannot drift apart. The page
+ * follows the system setting; [data-theme] on <html> (set by panel-ui.js,
+ * the theme switch) overrides it.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces */
+  --background: light-dark(#ffffff, #0b0d0f);
+  --background-inverse: light-dark(#393939, #f4f4f4);
+  --layer-01: light-dark(#f4f4f4, #262626);
+  --layer-02: light-dark(#ffffff, #393939);
+  --layer-hover-01: light-dark(#e8e8e8, #333333);
+  --layer-hover-02: light-dark(#e8e8e8, #474747);
+  --layer-selected-01: light-dark(#e0e0e0, #393939);
+  --layer-accent-01: light-dark(#e0e0e0, #393939);
+  --field-01: light-dark(#f4f4f4, #262626);
+  --field-02: light-dark(#ffffff, #393939);
+  --overlay: #00000099;
+  --shadow: light-dark(#0000004d, #000000cc);
+
+  /* Borders */
+  --border-subtle-01: light-dark(#c6c6c6, #525252);
+  --border-strong-01: light-dark(#8d8d8d, #6f6f6f);
+
+  /* Text */
+  --text-primary: light-dark(#161616, #f4f4f4);
+  --text-secondary: light-dark(#525252, #c6c6c6);
+  --text-helper: light-dark(#6f6f6f, #a8a8a8);
+  --text-placeholder: light-dark(#a8a8a8, #6f6f6f);
+  --text-on-color: #ffffff;
+  --text-inverse: light-dark(#ffffff, #161616);
+  --text-error: light-dark(#da1e28, #ff8389);
+  --text-disabled: light-dark(#16161640, #f4f4f440);
+  --text-on-color-disabled: light-dark(#8d8d8d, #c6c6c6);
+  --link-primary: light-dark(#0f62fe, #78a9ff);
+  --link-primary-hover: light-dark(#0043ce, #a6c8ff);
+
+  /* Interaction */
+  --interactive: light-dark(#0f62fe, #4589ff);
+  --focus: light-dark(#0f62fe, #ffffff);
+  --focus-inset: light-dark(#ffffff, #161616);
+  --button-primary: #0f62fe;
+  --button-primary-hover: #0050e6;
+  --button-secondary: light-dark(#393939, #6f6f6f);
+  --button-secondary-hover: light-dark(#474747, #5e5e5e);
+  --button-danger: #da1e28;
+  --button-danger-hover: #b81921;
+  --button-disabled: light-dark(#c6c6c6, #8d8d8d);
+
+  /* Status: shape, color and text together, never color alone */
+  --status-red: light-dark(#da1e28, #fa4d56);
+  --status-orange: #ff832b;
+  --status-yellow: #f1c21b;
+  --status-green: light-dark(#24a148, #42be65);
+  --status-blue: light-dark(#0043ce, #4589ff);
+  --status-gray: light-dark(#6f6f6f, #8d8d8d);
+  --status-purple: light-dark(#8a3ffc, #a56eff);
+  --status-yellow-outline: light-dark(#8e6a00, #f1c21b);
+  --status-orange-outline: light-dark(#ba4e00, #ff832b);
+  --notification-background-error: light-dark(#fff1f1, #393939);
+  --notification-background-success: light-dark(#defbe6, #393939);
+  --notification-background-info: light-dark(#edf5ff, #393939);
+  --notification-background-warning: light-dark(#fcf4d6, #393939);
+
+  /* Tags: gray Script, purple Claude, red live, blue and green spare */
+  --tag-background-gray: light-dark(#e0e0e0, #525252);
+  --tag-color-gray: light-dark(#161616, #f4f4f4);
+  --tag-background-purple: light-dark(#e8daff, #6929c4);
+  --tag-color-purple: light-dark(#6929c4, #e8daff);
+  --tag-background-red: light-dark(#ffd7d9, #a2191f);
+  --tag-color-red: light-dark(#a2191f, #ffd7d9);
+  --tag-background-blue: light-dark(#d0e2ff, #0043ce);
+  --tag-color-blue: light-dark(#0043ce, #d0e2ff);
+  --tag-background-green: light-dark(#a7f0ba, #0e6027);
+  --tag-color-green: light-dark(#0e6027, #a7f0ba);
+
+  /* Spacing */
+  --spacing-01: 0.125rem;
+  --spacing-02: 0.25rem;
+  --spacing-03: 0.5rem;
+  --spacing-04: 0.75rem;
+  --spacing-05: 1rem;
+  --spacing-06: 1.5rem;
+  --spacing-07: 2rem;
+  --spacing-08: 2.5rem;
+  --spacing-09: 3rem;
+  --spacing-10: 4rem;
+
+  /* Shape, sizes, type, motion */
+  --radius: 0.25rem;
+  --control-sm: 2rem;
+  --control-md: 2.5rem;
+  --control-lg: 3rem;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --ease: cubic-bezier(0.2, 0, 0.38, 0.9);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

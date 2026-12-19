@@ -103,6 +103,26 @@ if (deps.length) {
   }
 }
 
+// Playwright needs its browser downloaded as well as its package: a panel's
+// UI gate (kit check-panel) cannot run without it. Nothing is downloaded
+// when this Playwright's browser is already on the computer.
+const pw = ['playwright', '@playwright/test'].find((d) => deps.includes(d) &&
+    fs.existsSync(path.join(ROOT, 'node_modules', d)));
+if (pw) {
+  const cli = path.join(ROOT, 'node_modules', pw, 'cli.js');
+  const has = () => {
+    const r = spawnSync(process.execPath, ['-e',
+      `const {chromium} = require(${JSON.stringify(pw)});` +
+      'process.exit(require("fs").existsSync(chromium.executablePath()) ? 0 : 1)'],
+    {cwd: ROOT});
+    return r.status === 0;
+  };
+  if (!CHECK && !has()) {
+    spawnSync(process.execPath, [cli, 'install', 'chromium'], {cwd: ROOT, stdio: 'inherit', windowsHide: true});
+  }
+  step(has(), 'Playwright browser installed (for the panel check)', 'Run: npx playwright install chromium');
+}
+
 /**
  * Python 3 at the version pyproject.toml asks for, and the packages in
  * requirements.txt installed into .venv/ (only when it lists any).

@@ -12,6 +12,8 @@
  *   2. scripts/check-secrets.mjs   no password, key or .env is about to be
  *                                  committed
  *   3. tool.json "test"            the tool's own tests, in its own stack
+ *   4. scripts/check-panel.mjs     a panel's UI gate in a browser, when the
+ *                                  tool has it (kit module "check-panel")
  *
  * Works the same for every stack: the tool's language only changes step 3.
  * In the test command, {python} becomes this computer's Python 3: the one
@@ -66,6 +68,10 @@ if (manifest.test && !QUICK) {
   steps.push(cmd
     ? {label: `Tests (${cmd})`, cmd}
     : {label: 'Tests', missing: 'Python 3 was not found. Install it from https://www.python.org/downloads/'});
+}
+
+if (!QUICK && fs.existsSync(path.join(ROOT, 'scripts', 'check-panel.mjs'))) {
+  steps.push({label: 'The panel meets the UI standard in a browser', argv: [process.execPath, 'scripts/check-panel.mjs']});
 }
 
 const results = steps.map((s) => {

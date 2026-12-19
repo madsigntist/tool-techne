@@ -232,6 +232,9 @@ if (/[\\/](downloads|temp|tmp)[\\/]/i.test(dest)) {
   console.log('        cleaned out. Move your tools folder somewhere permanent, like C:\\tools.\n');
 }
 
+/** The Playwright a new panel's UI gate uses, pinned so its browser is a known download. */
+const PLAYWRIGHT = '1.63.0';
+
 const layers = [path.join(HERE, 'skeleton', 'core'), path.join(HERE, 'stacks', stack)];
 if (fs.existsSync(path.join(HERE, 'profiles', profile))) layers.push(path.join(HERE, 'profiles', profile));
 if (guard) layers.push(path.join(HERE, 'profiles', 'guard'));
@@ -250,6 +253,8 @@ const extraScripts = path.join(HERE, 'profiles', profile, 'package.scripts.json'
 if (fs.existsSync(pkgPath) && fs.existsSync(extraScripts)) {
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
   pkg.scripts = {...pkg.scripts, ...JSON.parse(fs.readFileSync(extraScripts, 'utf8'))};
+  // A panel's UI gate (kit check-panel) runs in a browser.
+  if (profile === 'panel') pkg.devDependencies = {...pkg.devDependencies, playwright: PLAYWRIGHT};
   fs.writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
 }
 
@@ -259,7 +264,9 @@ manifest.standard = STANDARD;
 manifest.test = STACKS[stack].test;
 if (!port) delete manifest.portEnv;
 manifest.kit = [...KIT_DEFAULT];
-if (profile === 'panel') manifest.kit.push('panel-core', 'panel-feedback', 'check-colors');
+if (profile === 'panel') {
+  manifest.kit.push('panel-core', 'panel-feedback', 'panel-ui', 'panel-tokens', 'check-colors', 'check-panel');
+}
 if (guard) {
   manifest.guard = {open: ['data']};
   manifest.kit.push('tool-guard');

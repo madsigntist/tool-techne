@@ -108,9 +108,12 @@ replaces it.
 | `tool-guard` | `scripts/hooks/tool-guard.mjs` | the edit guard | |
 | `panel-core` | `gui/panel-core.mjs` | the panel's localhost check, job runner, detach, and the old-code check with Restart panel | |
 | `panel-feedback` | `gui/feedback.js` | the page's toasts, inline notifications and old-code banner, from the panel's own tokens | in new panels |
+| `panel-ui` | `gui/panel-ui.js` | the theme switch (`data-theme-switch`), tooltips (`data-tooltip`) that cannot widen the page, and `PanelUI.latest()`, which drops an answer to a question since replaced | in new panels |
+| `panel-tokens` | `gui/tokens.css` | every color, spacing, size and type token a panel and the kit's page files use, light and dark from one value each | in new panels |
+| `check-panel` | `scripts/check-panel.mjs` | the UI standard's checklist in a browser: sideways scroll at 9 widths in light and dark, script errors, one primary, groups over three, text cut short; `scripts/check.mjs` runs it. Pages to load go in `tool.json` `panelCheck` | in new panels |
 | `release` | `scripts/release.mjs` | a ZIP of the tool, verified to work on its own, and publishing it | in new tools |
 | `brief` | `scripts/brief.mjs` | the start of a session in one page: ROADMAP's first section, the decision count, the register's index and the rows that can recur, sizes against budget | in new tools |
-| `check-colors` | `scripts/check-colors.mjs` | a panel's color values stay in its token block; the tools check runs it too | in new panels |
+| `check-colors` | `scripts/check-colors.mjs` | a panel's color values stay in its token block, and no token is used that nothing defines; the tools check runs it too | in new panels |
 
 The kit is written in Node.js whatever the tool's stack, so tool-techne
 keeps one copy of each check instead of one per language. Copies, not a

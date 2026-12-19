@@ -60,8 +60,8 @@ function scaffold(root, extra) {
  * @param {string} script Path relative to it.
  * @return {{status: number, out: string}} Result.
  */
-function runIn(dir, script) {
-  const r = spawnSync(process.execPath, [script], {cwd: dir, encoding: 'utf8', env: ENV});
+function runIn(dir, script, ...args) {
+  const r = spawnSync(process.execPath, [script, ...args], {cwd: dir, encoding: 'utf8', env: ENV});
   return {status: r.status, out: r.stdout + r.stderr};
 }
 
@@ -112,6 +112,26 @@ test('a node panel tool meets the standard and passes its own check, inside a pa
   assert.ok(fs.existsSync(path.join(t.dir, '.claude', 'commands', 'dp-panel.md')), 'command installed in the tool');
   const check = spawnSync('npm run check', {cwd: t.dir, encoding: 'utf8', env: ENV, shell: true});
   assert.equal(check.status, 0, check.stdout + check.stderr);
+
+  // The UI gate's positive control, in a real browser: each break of the
+  // standard put into the template fails it, and the clean page passed.
+  const page = path.join(t.dir, 'gui', 'index.html');
+  const clean = fs.readFileSync(page, 'utf8');
+  const btn = (n, cls = 'btn') => Array.from({length: n}, (_, i) => `<button class="${cls}" type="button">B${i}</button>`).join('');
+  fs.writeFileSync(page, clean.replace('<!-- RUN -->', [
+    '<div style="width: 40rem">wide</div>',
+    `<div>${btn(2, 'btn btn--primary')}</div>`,
+    `<div>${btn(4)}</div>`,
+    '<p style="width: 5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">A label far too long to fit</p>',
+    '<!-- RUN -->',
+  ].join('\n')));
+  const gate = runIn(t.dir, 'scripts/check-panel.mjs');
+  fs.writeFileSync(page, clean);
+  assert.equal(gate.status, 1, gate.out);
+  assert.match(gate.out, /at 320px: scrolls \d+px sideways/);
+  assert.match(gate.out, /2 primary buttons/);
+  assert.match(gate.out, /more than three peer buttons in one group/);
+  assert.match(gate.out, /is cut short with no tooltip/);
 });
 
 test('stacks: a profile the stack does not support is refused, by the scaffolder and the check', () => {
@@ -380,7 +400,7 @@ test('kit: an edited copy fails the check, sync keeps it, --force repairs it', (
   const t = scaffold(root, ['--name', 'demo-kit', '--profile', 'panel', '--prefix', 'dk', '--node', '18']);
   assert.equal(t.status, 0, t.out);
   const m = JSON.parse(fs.readFileSync(path.join(t.dir, 'tool.json'), 'utf8'));
-  assert.deepEqual(m.kit, ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release', 'brief', 'panel-core', 'panel-feedback', 'check-colors']);
+  assert.deepEqual(m.kit, ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release', 'brief', 'panel-core', 'panel-feedback', 'panel-ui', 'panel-tokens', 'check-colors', 'check-panel']);
   fs.appendFileSync(path.join(t.dir, 'gui', 'panel-core.mjs'), '\n// local edit\n');
   assert.ok(hasFail(checkTool(t.dir), /kit: gui\/panel-core\.mjs differs from the kit/));
   fs.rmSync(path.join(t.dir, 'scripts', 'check-secrets.mjs'));
@@ -433,8 +453,8 @@ test('colors: a color value outside the token block fails, a token does not', ()
   const clean = fs.readFileSync(page, 'utf8');
   // A new token, light and dark, is allowed.
   const withStyle = (css) => clean.replace('</style>', `${css}\n  </style>`);
-  fs.writeFileSync(page, clean.replace(':root {', ':root {\n      --brand: #123456;')
-      .replace('</style>', ':root[data-theme="dark"] { --brand: rgb(1 2 3); }\n  </style>'));
+  fs.writeFileSync(page, withStyle(':root { --brand: #123456; }\n' +
+      ':root[data-theme="dark"] { --brand: rgb(1 2 3); }'));
   assert.equal(runIn(t.dir, 'scripts/check-colors.mjs').status, 0, 'tokens in :root and [data-theme] pass');
   // The same value in a component rule, inside @media, or inline, fails.
   for (const bad of [
@@ -451,6 +471,38 @@ test('colors: a color value outside the token block fails, a token does not', ()
   // A comment that names a color is not a finding.
   fs.writeFileSync(page, withStyle('.x { /* was #fff */ color: var(--text-primary); }'));
   assert.equal(runIn(t.dir, 'scripts/check-colors.mjs').status, 0);
+
+  // A token used with no value anywhere fails; a fallback does not.
+  fs.writeFileSync(page, withStyle('.x { color: var(--no-such-token); }'));
+  let r = runIn(t.dir, 'scripts/check-colors.mjs');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /var\(--no-such-token\)/);
+  fs.writeFileSync(page, withStyle('.x { color: var(--no-such-token, var(--text-primary)); }'));
+  assert.equal(runIn(t.dir, 'scripts/check-colors.mjs').status, 0);
+  // The kit's page files use only tokens the kit's tokens.css defines:
+  // take one away and the panel fails.
+  fs.writeFileSync(page, clean);
+  const tokens = path.join(t.dir, 'gui', 'tokens.css');
+  const css = fs.readFileSync(tokens, 'utf8');
+  fs.writeFileSync(tokens, css.replace(/^ *--background-inverse:.*\n/m, ''));
+  r = runIn(t.dir, 'scripts/check-colors.mjs');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /gui\/(feedback|panel-ui)\.js:\d+ +var\(--background-inverse\)/);
+  fs.writeFileSync(tokens, css);
+});
+
+test('check: a panel runs its UI gate, except in --quick', () => {
+  const root = parentFolder();
+  const t = scaffold(root, ['--name', 'demo-gate', '--profile', 'panel', '--prefix', 'dg', '--node', '18']);
+  assert.equal(t.status, 0, t.out);
+  assert.match(fs.readFileSync(path.join(t.dir, 'package.json'), 'utf8'), /"playwright"/);
+  // A stand-in gate that fails, so the test needs no browser.
+  fs.writeFileSync(path.join(t.dir, 'scripts', 'check-panel.mjs'), 'process.exit(1);\n');
+  const full = runIn(t.dir, 'scripts/check.mjs');
+  assert.equal(full.status, 1, full.out);
+  assert.match(full.out, /FAIL +The panel meets the UI standard in a browser/);
+  const quick = runIn(t.dir, 'scripts/check.mjs', '--quick');
+  assert.doesNotMatch(quick.out, /UI standard in a browser/);
 });
 
 /**
@@ -951,6 +1003,12 @@ test('panel-core: says when its code changed, and restarts on the new code', asy
     const page = await req('GET', '/feedback.js');
     assert.equal(page.status, 200);
     assert.match(page.body, /window\.PanelFeedback/);
+    const ui = await req('GET', '/panel-ui.js');
+    assert.equal(ui.status, 200);
+    assert.match(ui.body, /window\.PanelUI/);
+    const tokens = await req('GET', '/tokens.css');
+    assert.equal(tokens.status, 200);
+    assert.match(tokens.body, /--background-inverse: light-dark\(/);
     const later = new Date(Date.now() + 5000);
     fs.utimesSync(serverFile, later, later);
     assert.deepEqual(await changed(), ['gui/server.mjs']);

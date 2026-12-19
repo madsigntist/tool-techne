@@ -4,92 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{TITLE}}</title>
+  <!-- The kit's design tokens (light and dark), then its theme switch,
+       tooltips and stale-answer guard. Both before the page's own styles,
+       so a saved theme applies before anything draws. -->
+  <link rel="stylesheet" href="/tokens.css">
+  <script src="/panel-ui.js"></script>
   <style>
-    /* ================================
-       TOKENS
-       ================================ */
-    /* Color, type and spacing tokens from IBM Carbon v11 (Apache-2.0):
-       White theme for light, Gray 100 for dark. Color values live here
-       and nowhere else. */
-    :root {
-      color-scheme: light dark;
-      --background: #ffffff;
-      --layer-01: #f4f4f4;
-      --layer-hover-01: #e8e8e8;
-      --border-subtle-01: #c6c6c6;
-      --border-strong-01: #8d8d8d;
-      --text-primary: #161616;
-      --text-secondary: #525252;
-      --text-helper: #6f6f6f;
-      --text-on-color: #ffffff;
-      --text-error: #da1e28;
-      --interactive: #0f62fe;
-      --focus: #0f62fe;
-      --button-primary: #0f62fe;
-      --button-primary-hover: #0050e6;
-      --button-danger: #da1e28;
-      --button-danger-hover: #b81921;
-      --overlay: #00000099;
-      --status-red: #da1e28;
-      --status-green: #24a148;
-      --status-blue: #0043ce;
-      --status-gray: #6f6f6f;
-      --layer-02: #ffffff;
-      --background-inverse: #393939;
-      --text-inverse: #ffffff;
-      --link-primary: #0f62fe;
-      --shadow: #0000004d;
-      --status-yellow: #f1c21b;
-      --status-yellow-outline: #8e6a00;
-      --notification-background-error: #fff1f1;
-      --notification-background-success: #defbe6;
-      --notification-background-info: #edf5ff;
-      --notification-background-warning: #fcf4d6;
-
-      --spacing-02: 0.25rem;
-      --spacing-03: 0.5rem;
-      --spacing-04: 0.75rem;
-      --spacing-05: 1rem;
-      --spacing-06: 1.5rem;
-      --spacing-07: 2rem;
-
-      --radius: 0.25rem;
-      --control-md: 2.5rem;
-      --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
-      --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
-      --ease: cubic-bezier(0.2, 0, 0.38, 0.9);
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --background: #0b0d0f;
-        --layer-01: #262626;
-        --layer-hover-01: #333333;
-        --border-subtle-01: #525252;
-        --border-strong-01: #6f6f6f;
-        --text-primary: #f4f4f4;
-        --text-secondary: #c6c6c6;
-        --text-helper: #a8a8a8;
-        --text-error: #ff8389;
-        --interactive: #4589ff;
-        --focus: #ffffff;
-        --status-red: #fa4d56;
-        --status-green: #42be65;
-        --status-blue: #4589ff;
-        --status-gray: #8d8d8d;
-        --layer-02: #393939;
-        --background-inverse: #f4f4f4;
-        --text-inverse: #161616;
-        --link-primary: #78a9ff;
-        --shadow: #000000cc;
-        --status-yellow: #f1c21b;
-        --status-yellow-outline: #f1c21b;
-        --notification-background-error: #393939;
-        --notification-background-success: #393939;
-        --notification-background-info: #393939;
-        --notification-background-warning: #393939;
-      }
-    }
-
     /* ================================
        BASE
        ================================ */
@@ -129,6 +49,11 @@
     }
     .panel__head > * {
       min-width: 0;
+    }
+    .panel__tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--spacing-03);
     }
     .panel__title {
       margin: 0;
@@ -345,7 +270,13 @@
   <main class="panel">
     <header class="panel__head">
       <h1 class="panel__title">{{TITLE}}</h1>
-      <button class="btn" id="shutdown" type="button">Shut down</button>
+      <div class="panel__tools">
+        <button class="btn" type="button" data-theme-switch>Dark theme</button>
+        <button class="btn" id="shutdown" type="button"
+          data-tooltip="Stops the panel. Start it again with npm run gui.">
+          Shut down
+        </button>
+      </div>
     </header>
 
     <!-- RUN -->

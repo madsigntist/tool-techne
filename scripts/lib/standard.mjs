@@ -127,6 +127,9 @@ export const KIT = {
   'tool-guard': 'scripts/hooks/tool-guard.mjs',
   'panel-core': 'gui/panel-core.mjs',
   'panel-feedback': 'gui/feedback.js',
+  'panel-ui': 'gui/panel-ui.js',
+  'panel-tokens': 'gui/tokens.css',
+  'check-panel': 'scripts/check-panel.mjs',
   'release': 'scripts/release.mjs',
   'brief': 'scripts/brief.mjs',
 };
