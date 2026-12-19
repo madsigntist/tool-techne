@@ -132,6 +132,14 @@ test('a node panel tool meets the standard and passes its own check, inside a pa
   assert.match(gate.out, /2 primary buttons/);
   assert.match(gate.out, /more than three peer buttons in one group/);
   assert.match(gate.out, /is cut short with no tooltip/);
+  // --changed (what check.mjs runs) re-runs after a failure, then skips
+  // while nothing it checks has changed.
+  const again = runIn(t.dir, 'scripts/check-panel.mjs', '--changed');
+  assert.equal(again.status, 0, again.out);
+  assert.match(again.out, /PASS +\d+ page loads/);
+  const skip = runIn(t.dir, 'scripts/check-panel.mjs', '--changed');
+  assert.equal(skip.status, 0, skip.out);
+  assert.match(skip.out, /unchanged since the last full check/);
 });
 
 test('stacks: a profile the stack does not support is refused, by the scaffolder and the check', () => {

@@ -54,8 +54,10 @@
  *
  * Usage:
  *   node scripts/check-panel.mjs            every page
- *   node scripts/check-panel.mjs --changed  only when gui/ or a watch file
- *                                           changed since the last pass
+ *   node scripts/check-panel.mjs --changed  only when gui/, a watch file or
+ *                                           tool.json changed since the last
+ *                                           pass, or a page is new (what
+ *                                           scripts/check.mjs runs)
  *
  * Exits 1 on any finding, or when Playwright is not installed.
  */
@@ -75,23 +77,32 @@ const PAGES = Array.isArray(cfg.pages) && cfg.pages.length ? cfg.pages : ['/'];
 const FIELD = cfg.field || '.field';
 const STAMP = path.join(ROOT, 'gui', '.last-panel-check');
 
-if (process.argv.includes('--changed')) {
-  let proven = 0;
+/**
+ * With --changed: the pages the last full check passed, when no panel code
+ * changed since. A new page (a record added to pagesFrom) still runs.
+ * @return {?Array<string>} The pages proven, or null to check everything.
+ */
+function provenPages() {
+  if (!process.argv.includes('--changed')) return null;
+  let lines;
+  let proven;
   try {
-    proven = fs.readFileSync(STAMP, 'utf8').trim() === 'PASS' ? fs.statSync(STAMP).mtimeMs : 0;
+    lines = fs.readFileSync(STAMP, 'utf8').trim().split('\n');
+    proven = fs.statSync(STAMP).mtimeMs;
   } catch {
-    proven = 0;
+    return null;
   }
+  if (lines[0] !== 'PASS') return null;
   const watched = [
     ...fs.readdirSync(path.join(ROOT, 'gui')).filter((f) => /\.(html|css|js|mjs)$/.test(f)).map((f) => path.join('gui', f)),
     ...(Array.isArray(cfg.watch) ? cfg.watch : []),
+    'tool.json',
   ].filter((f) => fs.existsSync(path.join(ROOT, f)));
   const newest = Math.max(0, ...watched.map((f) => fs.statSync(path.join(ROOT, f)).mtimeMs));
-  if (proven && newest <= proven) {
-    console.log('PASS  the panel is unchanged since its last full check, not re-run');
-    process.exit(0);
-  }
+  return newest <= proven ? lines.slice(1) : null;
 }
+const PROVEN = provenPages();
+
 /** A 1x1 transparent PNG, the answer to every outside image. */
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
@@ -310,11 +321,17 @@ fs.closeSync(logFd);
 const fails = [];
 let browser;
 let loads = 0;
+let pages = [];
+let skipped = false;
 try {
   await ready(`${base}${cfg.ready || PAGES[0]}`);
-  const pages = [...PAGES, ...await morePages()];
-  browser = await browserType.launch();
-  for (const scheme of ['light', 'dark']) {
+  pages = [...PAGES, ...await morePages()];
+  if (PROVEN && pages.every((p) => PROVEN.includes(p))) {
+    skipped = true;
+  } else {
+    browser = await browserType.launch();
+  }
+  for (const scheme of skipped ? [] : ['light', 'dark']) {
     for (const p of pages) {
       const ctx = await browser.newContext({viewport: {width: 1440, height: 900}, colorScheme: scheme});
       await ctx.route((url) => url.hostname !== '127.0.0.1', (route) => (route.request().resourceType() === 'image'
@@ -340,11 +357,16 @@ try {
   for (const d of tmps) fs.rmSync(d, {recursive: true, force: true});
 }
 
-fs.writeFileSync(STAMP, `${fails.length ? 'FAIL' : 'PASS'}\n`);
-if (fails.length) {
+// process.exitCode, never process.exit(), after a fetch(): on Windows,
+// Node can abort while fetch's sockets close.
+if (skipped && !fails.length) {
+  console.log(`PASS  the panel and its ${pages.length} page(s) are unchanged since the last full check, not re-run`);
+} else if (fails.length) {
+  fs.writeFileSync(STAMP, `${['FAIL', ...pages].join('\n')}\n`);
   console.log(`FAIL  the panel breaks the UI standard (${fails.length}):\n${[...new Set(fails)].map((f) => `  ${f}`).join('\n')}`);
   process.exitCode = 1;
 } else {
+  fs.writeFileSync(STAMP, `${['PASS', ...pages].join('\n')}\n`);
   console.log(`PASS  ${loads} page loads, light and dark, ${WIDTHS.length} widths each: no sideways scroll, ` +
     'no script error, one primary at most, no group over three, nothing cut short');
 }
