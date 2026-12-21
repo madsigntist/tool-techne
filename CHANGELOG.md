@@ -5,6 +5,19 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **Packages stay current, and every update is tested (standard 9b).**
+  New tools carry `.github/dependabot.yml` (npm or pip by stack, plus
+  GitHub Actions; minor and patch grouped; major `@types/node` left to
+  the person) and `.github/workflows/check.yml`, which runs
+  `node scripts/check.mjs` on GitHub for every push and pull request.
+  `check-standard.mjs` warns when either is missing, or when a tool with
+  packages has no entry for them. `release.mjs --publish` turns on
+  Dependabot alerts and security updates for a GitHub origin. Existing
+  tools copy both files in and run `kit.mjs sync`; a tool whose tests
+  need a local database or `.env` trims `check.yml`'s last step.
+- **Fix: the release script now does what the standard said it did.**
+  TOOL-STANDARD.md said `release` turns on Dependabot alerts; only one
+  AI's slash command did (register 8.1).
 - **Sessions start from a one-page brief, and session documents have a
   size budget.** A new kit module, `brief` (`scripts/brief.mjs`), prints
   ROADMAP's first section, the decision count, the register's index and

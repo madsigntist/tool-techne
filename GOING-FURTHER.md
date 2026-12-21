@@ -92,6 +92,14 @@ public repos, and they stop a push that contains a known kind of key. The
 tool's own check stays the first line, because it runs before anything
 leaves your computer.
 
+On GitHub, a tool also gets pull requests from Dependabot each week that
+update its packages. GitHub runs the tool's check on each one (the
+"check" run on the pull request); merge the ones that pass. Publishing
+with `node scripts/release.mjs <version> --publish` also turns on
+Dependabot security updates, which open a fix the same day a security
+problem is found in a package the tool uses. Not publishing that way?
+Turn them on in the repo's Settings, under Code security.
+
 ## Keeping tools up to date
 
 After updating tool-techne, bring each tool up to its standard:

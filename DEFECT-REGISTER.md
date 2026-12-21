@@ -105,6 +105,14 @@ place it had to guess.
 
 ---
 
+## 8. GitHub settings
+
+| # | Problem | Root cause | Fix | Tag | Found by | Again? |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.1 | TOOL-STANDARD.md said the `release` command turns on Dependabot alerts, but `release.mjs` never did. A tool released with any AI other than the one that had a `/release` command got no alerts | The step was written into one AI's slash command, outside tool-techne, and the standard described it as the release script's. Nothing compares what the standard says a script does with the script | `release.mjs --publish` turns on Dependabot alerts and security updates itself, for a GitHub origin, and warns if it cannot. The publish path talks to GitHub, so the tests do not reach it | POINT | self-review | no |
+
+---
+
 ## Recurrence audit
 
 Every row marked **Again?** = yes, and what that says about its tag.
@@ -119,6 +127,6 @@ Every row marked **Again?** = yes, and what that says about its tag.
 
 | | |
 | --- | --- |
-| Defects recorded | 29 |
+| Defects recorded | 30 |
 | Fixed by a gate or a generator | 24 |
 | Defect classes that recurred | 0 |

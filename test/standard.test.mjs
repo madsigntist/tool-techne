@@ -302,6 +302,31 @@ test('warnings: long AGENTS.md, a missing AI pointer, vendored drift, shared wit
   assert.ok(!checkTool(t.dir).warns.some((w) => /without the edit guard/.test(w)));
 });
 
+test('GitHub: a missing Dependabot file, a missing package entry and a missing check workflow each warn', () => {
+  const root = parentFolder();
+  const t = scaffold(root, ['--name', 'demo-updates', '--profile', 'cli']);
+  assert.equal(t.status, 0, t.out);
+  const warns = () => checkTool(t.dir).warns;
+  const github = /dependabot|check\.yml/;
+  assert.ok(!warns().some((w) => github.test(w)), 'a new tool carries both files');
+  const dependabot = path.join(t.dir, '.github', 'dependabot.yml');
+  assert.match(fs.readFileSync(dependabot, 'utf8'), /package-ecosystem: npm/, 'the node stack layer replaced the core file');
+
+  // A package is listed, and the file updates only GitHub Actions.
+  const pkgPath = path.join(t.dir, 'package.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  fs.writeFileSync(pkgPath, JSON.stringify({...pkg, devDependencies: {typescript: '5.9.3'}}));
+  fs.copyFileSync(path.join(HERE, 'skeleton', 'core', '.github', 'dependabot.yml'), dependabot);
+  assert.ok(warns().some((w) => /dependabot\.yml has no npm entry/.test(w)));
+  fs.writeFileSync(pkgPath, JSON.stringify(pkg));
+  assert.ok(!warns().some((w) => github.test(w)), 'no packages, so no npm entry is needed');
+
+  fs.rmSync(dependabot);
+  assert.ok(warns().some((w) => /no \.github\/dependabot\.yml/.test(w)));
+  fs.rmSync(path.join(t.dir, '.github', 'workflows', 'check.yml'));
+  assert.ok(warns().some((w) => /no \.github\/workflows\/check\.yml/.test(w)));
+});
+
 test('secrets: the scan fails on each kind of secret, and the whole check fails with it', () => {
   const root = parentFolder();
   const t = scaffold(root, ['--name', 'demo-keys', '--profile', 'page']);

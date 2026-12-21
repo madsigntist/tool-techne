@@ -28,7 +28,8 @@
  *
  * With --publish, after 1 and 2: sets the version in package.json (if there
  * is one) and commits it, builds and verifies the ZIP, tags v<version>,
- * pushes the branch and the tag to origin, and creates the GitHub release
+ * pushes the branch and the tag to origin, turns on Dependabot alerts and
+ * security updates when origin is on GitHub, and creates the GitHub release
  * with the ZIP attached. Needs the GitHub CLI; it uses git's saved GitHub
  * sign-in if gh has none. In a terminal it asks first; elsewhere it needs
  * --yes.
@@ -237,7 +238,8 @@ const branch = sh('git', ['branch', '--show-current']).out;
 
 console.log(`\n  This will publish ${tag} to ${remote.out}:`);
 console.log(`    tag ${tag}, push ${branch} and the tag, and create the GitHub release`);
-console.log(`    with ${NAME}.zip attached.\n`);
+console.log(`    with ${NAME}.zip attached. On GitHub, also turn on Dependabot alerts`);
+console.log('    and security updates for the repo.\n');
 if (process.stdin.isTTY) {
   const rl = readline.createInterface({input: process.stdin, output: process.stdout});
   const answer = await rl.question(`  Type ${version} to publish: `);
@@ -264,6 +266,28 @@ ok(`tagged ${tag}`);
 const push = sh('git', ['push', '-u', 'origin', branch, tag]);
 if (!push.ok) die(`push failed. The tag is local; fix the problem, then run: git push -u origin ${branch} ${tag}\n${push.out}`);
 ok(`pushed ${branch} and ${tag}`);
+
+// Dependabot alerts report a known problem in a package already in use;
+// security updates open the pull request that fixes it. Both are GitHub
+// settings, so no file in the tool can turn them on. Alerts must be on
+// before security updates. Safe to repeat. A failure warns and the release
+// goes on: the release itself does not depend on them.
+const gh = /github\.com[:/]([^/]+)\/(.+?)(?:\.git)?$/.exec(remote.out);
+if (gh) {
+  const settings = [
+    ['Dependabot alerts', 'vulnerability-alerts'],
+    ['Dependabot security updates', 'automated-security-fixes'],
+  ];
+  for (const [label, endpoint] of settings) {
+    const r = sh('gh', ['api', '-X', 'PUT', `repos/${gh[1]}/${gh[2]}/${endpoint}`], {env: GH_ENV});
+    if (r.ok) {
+      ok(`${label} on`);
+    } else {
+      console.log(`  WARN  ${label} could not be turned on (it needs the repo's admin): ${r.out}`);
+      console.log('        Turn it on in the repo: Settings > Code security.');
+    }
+  }
+}
 
 const rel = sh('gh', ['release', 'create', tag, ZIP, '--title', `${NAME} ${tag}`, '--generate-notes', '--latest'], {env: GH_ENV});
 if (!rel.ok) die(`the release was not created: ${rel.out}\nThe tag is pushed. Retry: gh release create ${tag} ${ZIP} --generate-notes`);

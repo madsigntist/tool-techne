@@ -30,6 +30,14 @@ commit has a short message saying what changed.
 A file (`DEFECT-REGISTER.md`) that lists what has broken in a tool, why, and
 whether anything stops it happening again.
 
+## Dependabot
+
+A free GitHub service that watches the packages a tool uses. When a newer
+version comes out, or a security problem is found in the one the tool has,
+it opens a pull request (a proposed change) that updates it. A tool's
+`.github/workflows/check.yml` then runs the tool's check on that change, so
+you merge only updates that pass.
+
 ## Folder path
 
 The address of a folder on your computer, like

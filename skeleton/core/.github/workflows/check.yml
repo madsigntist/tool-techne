@@ -1,0 +1,60 @@
+# The full check on every push and pull request, on a clean GitHub runner:
+# the same `node scripts/check.mjs` run on this computer. A Dependabot pull
+# request that breaks a test goes red here, before anyone merges it.
+#
+# If a test needs something only this computer has (a local database, a
+# value in .env), change the last step to the parts that can run on GitHub
+# and say why on the line above it, for example:
+#   run: node scripts/check.mjs --quick && node --test
+# Never remove the step: a pull request with no tests run looks the same
+# as one that passed them.
+name: check
+
+on:
+  push:
+  pull_request:
+
+# Read-only token, and no repository secrets.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # The Node.js the tool pins, or the oldest tool-techne supports.
+      - name: Node.js from .nvmrc
+        if: hashFiles('.nvmrc') != ''
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Node.js 22
+        if: hashFiles('.nvmrc') == ''
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Python from .python-version
+        if: hashFiles('.python-version') != ''
+        uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+
+      # Installs the packages the tool lists. Slash commands are not needed.
+      - name: Set up
+        run: node scripts/install.mjs --scope none
+
+      # A panel's UI gate runs in a browser. Linux runners also need the
+      # browser's system libraries, which --with-deps installs.
+      - name: Browser for the panel check
+        run: |
+          if [ -d node_modules/playwright ] || [ -d node_modules/@playwright/test ]; then
+            npx playwright install --with-deps chromium
+          else
+            echo "No Playwright: no browser needed."
+          fi
+
+      - name: Check
+        run: node scripts/check.mjs

@@ -246,9 +246,28 @@ publishes the fix. Not checked: it is judgment.
 
 After it is added, `.github/workflows/security.yml` runs `npm audit` on
 every push and fails on a high or critical advisory, alongside Semgrep.
-The `release` command turns on GitHub's Dependabot alerts, which report a
-problem found later in a package already in use. Not checked by the
-standard: one is a GitHub run, the other a repository setting.
+
+### 9b. Packages stay current, and every update is tested
+
+Pinned versions are right for a tool: the same install every time. But a
+pin never moves by itself, so a package with a security problem found
+after it was added stays in the tool until someone notices.
+
+- `.github/dependabot.yml` asks GitHub for a pull request each week for
+  the tool's packages (npm or pip, by stack) and for the GitHub Actions
+  its workflows use. Small updates come grouped in one pull request.
+  **Checked, warning**, including that a tool with packages lists their
+  ecosystem.
+- `.github/workflows/check.yml` runs `node scripts/check.mjs` on GitHub
+  for every push and pull request, so a Dependabot update that breaks a
+  test is red before it is merged. A test that needs something only the
+  person's computer has (a local database, `.env`) is left out of that
+  file's last step, with the reason beside it, and still runs locally.
+  **Checked, warning** that the file exists.
+- `release.mjs --publish` turns on Dependabot alerts and security
+  updates, which open a fix the day an advisory is published. Not
+  checked: they are repository settings. A tool not published through it
+  turns them on in the repo's Settings > Code security.
 
 ### 10. Runtime pinned
 

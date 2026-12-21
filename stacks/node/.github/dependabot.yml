@@ -1,0 +1,32 @@
+# Updates as pull requests, so a pinned version never sits on a known
+# security problem. Each pull request runs check.yml and security.yml like
+# any push: merge it when both pass.
+#
+# Security updates, opened the day an advisory is published, are a GitHub
+# setting rather than this file: `node scripts/release.mjs <version>
+# --publish` turns them on, or Settings > Code security > Dependabot
+# security updates. This file sets the weekly routine.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Minor and patch updates arrive as one pull request; a major version
+    # gets its own, since it can change how the package is used.
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Node's own types follow the Node.js version in .nvmrc, not the
+      # newest release. Move them by hand when the tool moves to a new Node.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

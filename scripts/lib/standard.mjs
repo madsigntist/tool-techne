@@ -403,6 +403,23 @@ export function checkTool(dir, ctx = {ports: new Map()}) {
     if (!fs.existsSync(path.join(dir, '.python-version'))) warns.push('no .python-version');
   }
 
+  // On GitHub: dependency updates as pull requests, and the full check on
+  // every push, so an update that breaks a test is red before it is merged.
+  const dependabot = readText(path.join(dir, '.github', 'dependabot.yml'));
+  if (!dependabot) {
+    warns.push('no .github/dependabot.yml: pinned packages are never updated, even with a known security problem');
+  } else {
+    const deps = pkg && Object.keys({...pkg.dependencies, ...pkg.devDependencies}).length;
+    const needs = m.stack === 'node' && deps ? 'npm'
+      : m.stack === 'python' && readText(path.join(dir, 'requirements.txt')).trim() ? 'pip' : null;
+    if (needs && !new RegExp(`package-ecosystem:\\s*"?${needs}"?`).test(dependabot)) {
+      warns.push(`.github/dependabot.yml has no ${needs} entry: the tool's packages are never updated`);
+    }
+  }
+  if (!fs.existsSync(path.join(dir, '.github', 'workflows', 'check.yml'))) {
+    warns.push('no .github/workflows/check.yml: a Dependabot pull request goes green without the tests being run');
+  }
+
   // The pre-commit hook runs the quick check with any AI, or none.
   if (!readText(path.join(dir, '.githooks', 'pre-commit')).includes('check.mjs')) {
     warns.push('no .githooks/pre-commit running scripts/check.mjs: commits are not checked unless someone remembers');

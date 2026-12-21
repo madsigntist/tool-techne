@@ -11,7 +11,8 @@ and prints the file and line number of a match, not the key.
 ## Network
 
 Only `scripts/release.mjs --publish`, which the maintainer runs: it pushes
-to the git remote and creates a GitHub release through the GitHub CLI.
+to the git remote, turns on Dependabot alerts and security updates for a
+GitHub repo, and creates a GitHub release, all through the GitHub CLI.
 If the GitHub CLI has no sign-in of its own, it borrows the GitHub token
 git already saved, for that run only. The token is passed in memory, never
 written to a file or printed.
@@ -26,6 +27,13 @@ a read-only token and no repository secrets. It downloads its rules from
 the Semgrep registry, with metrics off, and sends no code anywhere. The
 same run sends the package names and versions in `package-lock.json` to
 the npm registry for `npm audit`, when the tool has one.
+
+It also carries `.github/workflows/check.yml`, which runs the tool's own
+check on a GitHub runner with a read-only token and no repository
+secrets. It installs the packages the tool lists from npm or PyPI, and
+for a panel, Playwright's browser. `.github/dependabot.yml` lets GitHub's
+Dependabot read the tool's package list and open pull requests that
+update it.
 
 No other script makes a network request. The panel profile's server, in
 tools that use it, listens on `127.0.0.1` only and refuses requests from
