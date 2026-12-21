@@ -2,11 +2,14 @@
 
 ## Start here (next session)
 
-v1.4.0 is released (2026-12-21): Dependabot and a GitHub check workflow
-in every new tool (standard 9b). Next: copy both files into the existing
-tools (a tool whose tests need a local database or `.env` trims
-`check.yml`'s last step). Still open: testing the walkthrough on
-assistants other than Claude, which needs a person with those accounts.
+Unreleased since v1.4.0: standard 3 (the `lint-portability` kit module,
+`reads` with `by` and `why`), `scripts/overlap.mjs`, the view menu in
+`panel-ui`, and toolkit modules (`new-tool.mjs --module`, `loadModules`).
+Next: release them as 1.5.0. Still open from 1.4.0: copy `dependabot.yml`
+and `check.yml` into the existing tools (a tool whose tests need a local
+database or `.env` trims `check.yml`'s last step), and testing the
+walkthrough on assistants other than Claude, which needs a person with
+those accounts.
 
 ## Decisions (settled, do not reopen)
 

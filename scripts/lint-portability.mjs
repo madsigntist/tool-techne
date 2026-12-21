@@ -22,7 +22,8 @@
  *   - a string that starts with ../ handed to a path or file call
  *     (path.join, readFileSync, existsSync, open, Path...): scripts run
  *     from the tool's root, so it resolves outside it
- *   - a hardcoded home folder: 'C:\Users\name\...', '/home/name/...'
+ *   - a hardcoded home folder: 'C:\Users\name\...', '/home/name/...',
+ *     '/c/Users/name/...' (Git Bash)
  *
  * Test files (under test/ or tests/, or named *.test.*, *.spec.* or
  * test-*) are held to the first two only: a ../ or home-folder string in a
@@ -95,7 +96,7 @@ const MODULE_SPEC = /(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\
 const PY_FILE = /__file__\)?((?:\.resolve\(\))?(?:\.parent\b|\.parents\[\d+\])+)/;
 const PY_DIRNAME = /((?:os\.path\.dirname\(\s*)+)(?:os\.path\.(?:abspath|realpath)\(\s*)?__file__/;
 const DOTDOT_STR = /(['"`])(\.\.[\\/][^'"`]*)\1/g;
-const HOME = /(?<!placeholder=)(['"`])(?:[A-Za-z]:[\\/]{1,2}(?:Users|home|Documents and Settings)[\\/]{1,2}|\/(?:home|Users)\/)(?![$%{])[^\\/'"`]+/;
+const HOME = /(?<!placeholder=)(['"`])(?:[A-Za-z]:[\\/]{1,2}(?:Users|home|Documents and Settings)[\\/]{1,2}|\/(?:[a-z]\/)?(?:home|Users)\/)(?![$%{])[^\\/'"`]+/;
 const PATH_CALL = /\b(?:join|resolve|normpath|abspath|readFileSync|readFile|existsSync|statSync|readdirSync|createReadStream|copyFileSync|open|Path|Join-Path|Get-Content|Test-Path)\s*\(/;
 const TEST_FILE = /(?:^|\/)(?:tests?|__tests__)\/|(?:^|\/)test-[^/]*$|\.(?:test|spec)\.[^/]+$/;
 

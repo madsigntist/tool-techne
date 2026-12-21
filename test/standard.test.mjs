@@ -916,6 +916,7 @@ test('portability: each way out of the folder fails, a declared read or a marked
     'scripts/d.mjs': "import {x} from '../../shared/x.mjs';\n",
     'scripts/e.py': 'ROOT = Path(__file__).resolve().parent.parent.parent\n',
     'scripts/f.mjs': "const vault = 'C:/Users/someone/Documents/vault';\n",
+    'scripts/f2.vbs': 'Script = "/c/Users/someone/tools/x/run.sh"\n',
     'test/g.test.mjs': `${HEAD}const src = path.join(ROOT, '..', 'other-tool', 'x');\n`,
   };
   for (const [rel, text] of Object.entries(escapes)) {
