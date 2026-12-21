@@ -10,7 +10,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
-export const STANDARD = 2;
+export const STANDARD = 3;
 export const INSTALL_SCOPES = ['tool', 'parent', 'user', 'none'];
 // Each tool with a port (a panel or an app) owns a hundred of ports (4900 to
 // 4999, then 5100 to 5199...): an app can add services beside its main
@@ -132,6 +132,7 @@ export const KIT = {
   'check-panel': 'scripts/check-panel.mjs',
   'release': 'scripts/release.mjs',
   'brief': 'scripts/brief.mjs',
+  'lint-portability': 'scripts/lint-portability.mjs',
 };
 /**
  * @param {string} module A kit module name.
@@ -148,7 +149,9 @@ export function kitFile(module) {
  */
 export const KIT_REQUIRED = ['check', 'check-secrets', 'install'];
 /** What a new tool starts with. */
-export const KIT_DEFAULT = ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release', 'brief'];
+export const KIT_DEFAULT = ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release', 'brief', 'lint-portability'];
+/** Required from standard 3: no code depends on a file outside the folder. */
+export const KIT_REQUIRED_3 = ['lint-portability'];
 
 /** Files that point other AI assistants at AGENTS.md. */
 export const AI_POINTERS = ['CLAUDE.md', 'GEMINI.md', '.github/copilot-instructions.md'];
@@ -521,8 +524,24 @@ export function checkTool(dir, ctx = {ports: new Map()}) {
       warns.push(`vendored ${v.path} differs from ${v.from}: run node tool-techne/scripts/vendor.mjs sync ${folder}, or mark it "forked": true`);
     }
   }
-  for (const r of m.reads || []) {
-    if (!fs.existsSync(path.resolve(dir, r))) warns.push(`reads: ${r} does not exist`);
+  // A read is a path, or {path, by, why}: the files that read it and why
+  // the tool still works without it, which lint-portability accepts.
+  if (m.reads !== undefined && !Array.isArray(m.reads)) fails.push('tool.json: "reads" must be a list');
+  for (const r of Array.isArray(m.reads) ? m.reads : []) {
+    const p = typeof r === 'string' ? r : r && r.path;
+    if (typeof r !== 'string' && !(r && typeof r === 'object' && typeof r.path === 'string' &&
+        Array.isArray(r.by) && typeof r.why === 'string' && r.why.trim())) {
+      fails.push(`reads: ${JSON.stringify(r)} must be a path or {"path", "by": [files], "why"}`);
+      continue;
+    }
+    if (!fs.existsSync(path.resolve(dir, p))) warns.push(`reads: ${p} does not exist`);
+    for (const b of typeof r === 'string' ? [] : r.by) {
+      if (!fs.existsSync(at(b))) warns.push(`reads ${p}: "by" names ${b}, which does not exist`);
+    }
+  }
+  if (m.portabilitySkip !== undefined &&
+      !(Array.isArray(m.portabilitySkip) && m.portabilitySkip.every((d) => typeof d === 'string'))) {
+    fails.push('tool.json: "portabilitySkip" must be a list of folders');
   }
 
   // Kit modules: the required ones are listed, each copy matches the kit,
@@ -531,6 +550,11 @@ export function checkTool(dir, ctx = {ports: new Map()}) {
   const kit = Array.isArray(m.kit) ? m.kit : [];
   for (const k of KIT_REQUIRED) {
     if (!kit.includes(k)) fails.push(`kit: every tool uses "${k}", and tool.json does not list it`);
+  }
+  if (m.standard >= 3) {
+    for (const k of KIT_REQUIRED_3) {
+      if (!kit.includes(k)) fails.push(`kit: standard 3 requires "${k}", and tool.json does not list it`);
+    }
   }
   const dests = kit.map((k) => KIT[k]).filter(Boolean);
   if (new Set(dests).size !== dests.length) fails.push('tool.json: two kit modules write the same file');

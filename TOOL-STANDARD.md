@@ -8,7 +8,7 @@ tool.
 `scripts/check-standard.mjs` checks the parts of this that can be checked.
 The rest is judgment, and this file says which is which.
 
-Standard version: **2**. A tool's `tool.json` records the version it meets,
+Standard version: **3**. A tool's `tool.json` records the version it meets,
 and `node tool-techne/scripts/upgrade.mjs <tool>` brings it up to date.
 
 ## Principles
@@ -44,7 +44,7 @@ path is written down.
 
 ```json
 {
-  "standard": 2,
+  "standard": 3,
   "name": "folder-name",
   "title": "Human name",
   "purpose": "One sentence: what it does and for whom.",
@@ -66,7 +66,7 @@ path is written down.
   "test": "node --test",
   "reads": [],
   "vendored": [],
-  "kit": ["check", "check-secrets", "install", "lint-register-table", "setup-check", "release", "brief"],
+  "kit": ["check", "check-secrets", "install", "lint-register-table", "setup-check", "release", "brief", "lint-portability"],
   "guard": null
 }
 ```
@@ -80,7 +80,8 @@ path is written down.
 | `docs` | Where each document lives. Every path must exist. **Checked** |
 | `check` | The one command that runs every gate. Must exist. **Checked** |
 | `test` | The tool's own test command, in its stack's language. `check` runs it |
-| `reads` | Paths outside the folder the tool reads. Read-only, always |
+| `reads` | Paths outside the folder the tool reads. Read-only, always. A plain path records it; `{ "path", "by": [files], "why" }` also declares the code that reads it and why the tool still works without it (an override flag and a clear message, or a clean skip), which the portability lint accepts. **Checked** |
+| `portabilitySkip` | Optional. Folders the portability lint leaves out because they are templates, not running code (their files land at another depth). **Checked** |
 | `vendored` | Files copied in from elsewhere: `{ "path", "from", "forked" }`. A copy that differs from its source is reported unless `forked: true` |
 | `kit` | The kit modules the tool uses (section 3). Each copy must match the kit. **Checked** |
 | `guard` | `{ "open": ["data"] }` for the edit guard; `false` when the person has decided against it; `null` while undecided, which a shared tool is warned about. **Checked** |
@@ -114,6 +115,7 @@ replaces it.
 | `check-panel` | `scripts/check-panel.mjs` | the UI standard's checklist in a browser: sideways scroll at 9 widths in light and dark, script errors, one primary, groups over three, text cut short; `scripts/check.mjs` runs it. Pages to load go in `tool.json` `panelCheck` | in new panels |
 | `release` | `scripts/release.mjs` | a ZIP of the tool, verified to work on its own, and publishing it | in new tools |
 | `brief` | `scripts/brief.mjs` | the start of a session in one page: ROADMAP's first section, the decision count, the register's index and the rows that can recur, sizes against budget | in new tools |
+| `lint-portability` | `scripts/lint-portability.mjs` | no code depends on a file outside the folder: a climb above the root, a `../` path, a hardcoded home folder. Declared `reads` pass; `scripts/check.mjs` runs it, `--quick` too | from standard 3 |
 | `check-colors` | `scripts/check-colors.mjs` | a panel's color values stay in its token block, and no token is used that nothing defines; the tools check runs it too | in new panels |
 
 The kit is written in Node.js whatever the tool's stack, so tool-techne
@@ -125,6 +127,13 @@ package, so every tool works on its own after a ZIP download.
 A tool writes only inside its own folder. It reads outside it only through
 `reads`. Code from elsewhere is copied in and listed in `vendored`, never
 imported across folders.
+
+`scripts/lint-portability.mjs` (kit) measures it, because reasoning does
+not work: the missing file is there while you look. One tool broke this
+way three times, never once locally, before it was a gate. A read a script
+needs on purpose is declared in `reads` with `by` and `why`; a single line
+the rule should not apply to carries a `portability-ok: <why>` comment.
+**Checked** from standard 3.
 
 ### 5. Documents: one job per file
 
@@ -207,7 +216,8 @@ own lint is left out of `kit`, so no sync replaces it.
 ### 8. One check command
 
 `node scripts/check.mjs` runs every gate: the register lint, the secrets
-scan, and the tool's `test` command. `--quick` runs only the first two.
+scan, the portability lint (from standard 3), and the tool's `test`
+command. `--quick` leaves out the tests and the panel gate.
 
 **A pre-commit hook runs the quick check before every commit**:
 `.githooks/pre-commit`, turned on by `scripts/install.mjs` (git does not
@@ -451,6 +461,7 @@ tool's check before and after. Each step is idempotent. It never commits.
 | Standard | What the upgrade adds |
 | --- | --- |
 | 2 | the pre-commit hook, the AI pointer files, the release script and `dist/` in .gitignore, `guides/build-a-feature.md`, fresh kit copies, the Claude Code register and setup hooks |
+| 3 | the `lint-portability` kit module. Run it after the upgrade: each read outside the folder is either copied in (`vendored`) or made soft and declared in `reads` with `by` and `why` |
 
 ## Changing the standard
 

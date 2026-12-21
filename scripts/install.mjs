@@ -174,6 +174,7 @@ const src = path.join(ROOT, 'commands');
 const files = fs.existsSync(src) ? fs.readdirSync(src).filter((f) => f.endsWith('.md')) : [];
 const dests = {
   tool: [path.join(ROOT, '.claude', 'commands')],
+  // portability-ok: a copy the person chose with commands.install, written, never read
   parent: [path.join(ROOT, '.claude', 'commands'), path.join(ROOT, '..', '.claude', 'commands')],
   user: [path.join(os.homedir(), '.claude', 'commands')],
   none: [],

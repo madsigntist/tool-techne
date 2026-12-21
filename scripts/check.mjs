@@ -11,6 +11,8 @@
  *   1. scripts/lint-register.mjs   the defect register's counts are current
  *   2. scripts/check-secrets.mjs   no password, key or .env is about to be
  *                                  committed
+ *      scripts/lint-portability.mjs  no code needs a file outside the
+ *                                  folder, when the tool has it
  *   3. tool.json "test"            the tool's own tests, in its own stack
  *   4. scripts/check-panel.mjs     a panel's UI gate in a browser, when the
  *                                  tool has it (kit module "check-panel"),
@@ -61,6 +63,9 @@ const steps = [
   {label: 'Defect register is current', argv: [process.execPath, 'scripts/lint-register.mjs']},
   {label: 'No secrets in files git would keep', argv: [process.execPath, 'scripts/check-secrets.mjs']},
 ];
+if (fs.existsSync(path.join(ROOT, 'scripts', 'lint-portability.mjs'))) {
+  steps.push({label: 'Nothing outside the folder is required', argv: [process.execPath, 'scripts/lint-portability.mjs']});
+}
 if (manifest.test && !QUICK) {
   let cmd = manifest.test;
   if (cmd.includes('{python}')) {

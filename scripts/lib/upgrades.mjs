@@ -126,6 +126,33 @@ export const UPGRADES = [
       return done;
     },
   },
+  {
+    to: 3,
+    title: 'portability lint: no code depends on a file outside the folder',
+    /**
+     * @param {string} dir A tool folder.
+     * @param {!Object} m Its tool.json, changed in place.
+     * @return {!Array<string>} What changed.
+     */
+    apply(dir, m) {
+      const done = [];
+      const kit = Array.isArray(m.kit) ? [...m.kit] : [];
+      if (!kit.includes('lint-portability')) {
+        kit.push('lint-portability');
+        done.push('kit now lists: lint-portability');
+      }
+      m.kit = kit;
+      const to = path.join(dir, KIT['lint-portability']);
+      const src = path.join(KIT_DIR, kitFile('lint-portability'));
+      const text = fs.readFileSync(src, 'utf8');
+      if (!fs.existsSync(to) || fs.readFileSync(to, 'utf8').replace(/\r\n/g, '\n') !== text) {
+        fs.mkdirSync(path.dirname(to), {recursive: true});
+        fs.writeFileSync(to, text);
+        done.push(`added ${KIT['lint-portability']}: run it, then declare any read outside the folder in tool.json "reads"`);
+      }
+      return done;
+    },
+  },
 ];
 
 /**

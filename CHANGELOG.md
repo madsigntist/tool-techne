@@ -9,6 +9,16 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
   (the default), `frozen` or `archived`. Syncs, upgrades, checks and
   hooks run with `--all` skip frozen and archived tools; `--list` shows
   every tool with its status. A tool coming back is set to `active`.
+- **Tool standard 3: no code depends on a file outside the folder.** A
+  new kit module, `lint-portability` (`scripts/lint-portability.mjs`),
+  fails on a climb above the tool's root, a `../` path handed to a file
+  call, an import from outside, or a hardcoded home folder. A read a
+  script needs on purpose is declared in `tool.json` `reads` as
+  `{"path", "by", "why"}`; one line can carry `portability-ok: <why>`;
+  `portabilitySkip` leaves template folders out. `scripts/check.mjs`
+  runs it, `--quick` included. `upgrade.mjs` adds it to existing tools.
+- **The standard's version and kit table are checked against the code**
+  (register 7.2, now a gate).
 
 ## 1.4.0
 

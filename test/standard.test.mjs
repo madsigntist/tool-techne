@@ -8,7 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {checkAll, checkTool, discover, nextPort} from '../scripts/lib/standard.mjs';
+import {KIT, STANDARD, checkAll, checkTool, discover, nextPort} from '../scripts/lib/standard.mjs';
 import {extractZip} from '../scripts/lib/zip.mjs';
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -454,7 +454,7 @@ test('kit: an edited copy fails the check, sync keeps it, --force repairs it', (
   const t = scaffold(root, ['--name', 'demo-kit', '--profile', 'panel', '--prefix', 'dk', '--node', '18']);
   assert.equal(t.status, 0, t.out);
   const m = JSON.parse(fs.readFileSync(path.join(t.dir, 'tool.json'), 'utf8'));
-  assert.deepEqual(m.kit, ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release', 'brief', 'panel-core', 'panel-feedback', 'panel-ui', 'panel-tokens', 'check-colors', 'check-panel']);
+  assert.deepEqual(m.kit, ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release', 'brief', 'lint-portability', 'panel-core', 'panel-feedback', 'panel-ui', 'panel-tokens', 'check-colors', 'check-panel']);
   fs.appendFileSync(path.join(t.dir, 'gui', 'panel-core.mjs'), '\n// local edit\n');
   assert.ok(hasFail(checkTool(t.dir), /kit: gui\/panel-core\.mjs differs from the kit/));
   fs.rmSync(path.join(t.dir, 'scripts', 'check-secrets.mjs'));
@@ -621,8 +621,8 @@ test('migrate: an old-standard tool moves over, keeps its gates and setup, and p
   assert.equal(m.check, 'node scripts/check.mjs');
   assert.equal(m.test, 'npm test', 'its own gates, without the register lint');
   assert.deepEqual(m.setupExtra, ['scripts/setup-tool.mjs']);
-  assert.deepEqual(m.kit, ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release']);
-  assert.equal(m.standard, 2, 'migrated straight to the current standard');
+  assert.deepEqual(m.kit, ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release', 'lint-portability']);
+  assert.equal(m.standard, STANDARD, 'migrated straight to the current standard');
   assert.equal(JSON.parse(fs.readFileSync(path.join(d, 'package.json'), 'utf8')).scripts.check, 'node scripts/check.mjs');
   assert.equal(fs.readFileSync(path.join(d, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n');
   const agents = fs.readFileSync(path.join(d, 'AGENTS.md'), 'utf8');
@@ -709,9 +709,9 @@ test('upgrade: a tool on standard 1 gets every step, and a second run changes no
   const mp = path.join(t.dir, 'tool.json');
   const m = JSON.parse(fs.readFileSync(mp, 'utf8'));
   m.standard = 1;
-  m.kit = m.kit.filter((k) => k !== 'release');
+  m.kit = m.kit.filter((k) => k !== 'release' && k !== 'lint-portability');
   fs.writeFileSync(mp, JSON.stringify(m, null, 2));
-  for (const f of ['.githooks/pre-commit', 'GEMINI.md', 'scripts/release.mjs', 'guides/build-a-feature.md']) {
+  for (const f of ['.githooks/pre-commit', 'GEMINI.md', 'scripts/release.mjs', 'guides/build-a-feature.md', 'scripts/lint-portability.mjs']) {
     fs.rmSync(path.join(t.dir, f));
   }
   fs.writeFileSync(path.join(t.dir, '.gitignore'), fs.readFileSync(path.join(t.dir, '.gitignore'), 'utf8').replace(/^dist\/$/m, ''));
@@ -719,7 +719,7 @@ test('upgrade: a tool on standard 1 gets every step, and a second run changes no
   git('config', '--unset', 'core.hooksPath');
   git('add', '-A');
   git('commit', '-qm', 'an old tool');
-  assert.ok(checkTool(t.dir).warns.some((w) => /meets standard 1; the current one is 2: run node tool-techne\/scripts\/upgrade\.mjs/.test(w)));
+  assert.ok(checkTool(t.dir).warns.some((w) => /meets standard 1; the current one is 3: run node tool-techne\/scripts\/upgrade\.mjs/.test(w)));
 
   const up = (...a) => spawnSync(process.execPath, [path.join(HERE, 'scripts', 'upgrade.mjs'), t.dir, ...a], {encoding: 'utf8', env: ENV});
   const r = up();
@@ -728,9 +728,11 @@ test('upgrade: a tool on standard 1 gets every step, and a second run changes no
   assert.match(r.stdout, /added GEMINI\.md/);
   assert.match(r.stdout, /\.gitignore: dist\//);
   assert.match(r.stdout, /added guides[\\/]build-a-feature\.md/);
+  assert.match(r.stdout, /added scripts\/lint-portability\.mjs/);
   const after = JSON.parse(fs.readFileSync(mp, 'utf8'));
-  assert.equal(after.standard, 2);
+  assert.equal(after.standard, 3);
   assert.ok(after.kit.includes('release'));
+  assert.ok(after.kit.includes('lint-portability'));
   assert.ok(fs.existsSync(path.join(t.dir, 'scripts', 'release.mjs')));
   assert.equal(spawnSync('git', ['config', '--get', 'core.hooksPath'], {cwd: t.dir, encoding: 'utf8'}).stdout.trim(), '.githooks');
   assert.deepEqual(checkTool(t.dir).fails, []);
@@ -738,7 +740,7 @@ test('upgrade: a tool on standard 1 gets every step, and a second run changes no
 
   git('add', '-A');
   git('commit', '-qm', 'upgraded');
-  assert.match(up().stdout, /already on standard 2/, 'idempotent');
+  assert.match(up().stdout, /already on standard 3/, 'idempotent');
 });
 
 test('release: a tool builds a ZIP that works on its own, leaving out releaseExclude', () => {
@@ -890,6 +892,98 @@ test('brief: a new tool carries it, and it reads both register shapes', () => {
   assert.match(r.out, /RULE\s+1\. Table shape > 1\.2 Remembered thing/);
   assert.match(r.out, /POINT\s+2\. Fields shape > A fixed-once thing/);
   assert.doesNotMatch(r.out, /Gated thing/, 'a gated row is counted, not listed');
+});
+
+test('portability: each way out of the folder fails, a declared read or a marked line passes', () => {
+  const root = parentFolder();
+  const t = scaffold(root, ['--name', 'portable', '--profile', 'cli']);
+  assert.equal(t.status, 0, t.out);
+  const lint = () => runIn(t.dir, 'scripts/lint-portability.mjs');
+  assert.equal(lint().status, 0, lint().out);
+  const mp = path.join(t.dir, 'tool.json');
+  const base = fs.readFileSync(mp, 'utf8');
+  const put = (rel, text) => {
+    fs.mkdirSync(path.dirname(path.join(t.dir, rel)), {recursive: true});
+    fs.writeFileSync(path.join(t.dir, rel), text);
+  };
+  const HEAD = "const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');\n";
+
+  // Each escape, alone, fails the lint and the quick check.
+  const escapes = {
+    'scripts/a.mjs': `${HEAD}const lib = path.join(ROOT, '..', 'library');\n`,
+    'scripts/b.mjs': "const x = fs.readFileSync('../library/financing/x.json');\n",
+    'scripts/c.mjs': "const up = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');\n",
+    'scripts/d.mjs': "import {x} from '../../shared/x.mjs';\n",
+    'scripts/e.py': 'ROOT = Path(__file__).resolve().parent.parent.parent\n',
+    'scripts/f.mjs': "const vault = 'C:/Users/someone/Documents/vault';\n",
+    'test/g.test.mjs': `${HEAD}const src = path.join(ROOT, '..', 'other-tool', 'x');\n`,
+  };
+  for (const [rel, text] of Object.entries(escapes)) {
+    put(rel, text);
+    const r = lint();
+    assert.equal(r.status, 1, `${rel} should fail:\n${r.out}`);
+    assert.match(r.out, new RegExp(`${rel.replace(/[.]/g, '\\.')}:\\d`));
+    if (rel === 'scripts/a.mjs') {
+      const q = runIn(t.dir, 'scripts/check.mjs', '--quick');
+      assert.equal(q.status, 1, q.out);
+      assert.match(q.out, /FAIL +Nothing outside the folder is required/);
+    }
+    fs.rmSync(path.join(t.dir, rel));
+  }
+
+  // Inside the folder, a test's refusal input and a marked line all pass.
+  // The fixture lines below are what the lint looks for, so they carry its
+  // marker in this file.
+  // portability-ok: fixture
+  put('scripts/hooks/h.mjs', "const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');\n");
+  // portability-ok: fixture
+  put('scripts/i.mjs', "import {x} from '../lib/x.mjs';\n// const old = path.join(ROOT, '..', 'old');\n");
+  put('test/j.test.mjs', "assert.equal(safe(dir, '../outside.txt'), null);\nconst p = 'C:\\\\Users\\\\me\\\\Downloads';\n");
+  put('scripts/k.mjs', `${HEAD}// portability-ok: writes the person's chosen copy, never reads it\nconst out = path.join(ROOT, '..', '.claude');\n`);
+  assert.equal(lint().status, 0, lint().out);
+
+  // A declared read passes, and says so; one without a why fails the check.
+  // portability-ok: fixture
+  put('scripts/sync.mjs', `${HEAD}const src = path.join(ROOT, '..', 'library');\n`);
+  assert.equal(lint().status, 1);
+  const m = JSON.parse(base);
+  m.reads = [{path: '../library', by: ['scripts/sync.mjs'], why: 'sync source only; skips with exit 0 when absent'}];
+  fs.writeFileSync(mp, JSON.stringify(m, null, 2));
+  const ok = lint();
+  assert.equal(ok.status, 0, ok.out);
+  assert.match(ok.out, /1 declared read\(s\)[\s\S]*skips with exit 0/);
+  m.reads = [{path: '../library', by: ['scripts/sync.mjs']}];
+  fs.writeFileSync(mp, JSON.stringify(m, null, 2));
+  assert.equal(lint().status, 1, 'a read without why declares nothing');
+  assert.ok(hasFail(checkTool(t.dir), /reads: .* must be a path or/));
+
+  // portabilitySkip leaves template folders out.
+  m.reads = [];
+  m.portabilitySkip = ['scripts'];
+  fs.writeFileSync(mp, JSON.stringify(m, null, 2));
+  assert.equal(lint().status, 0, lint().out);
+  m.portabilitySkip = 'scripts';
+  fs.writeFileSync(mp, JSON.stringify(m, null, 2));
+  assert.ok(hasFail(checkTool(t.dir), /"portabilitySkip" must be a list/));
+
+  // Standard 3 requires the module.
+  const m3 = JSON.parse(base);
+  m3.kit = m3.kit.filter((k) => k !== 'lint-portability');
+  fs.writeFileSync(mp, JSON.stringify(m3, null, 2));
+  assert.ok(hasFail(checkTool(t.dir), /standard 3 requires "lint-portability"/));
+});
+
+test('the standard, its example and the skeleton name the same version and every kit module', () => {
+  // A standard raise and a kit module were once made without the matching
+  // edit to TOOL-STANDARD.md and the skeleton (register 7.2).
+  const doc = fs.readFileSync(path.join(HERE, 'TOOL-STANDARD.md'), 'utf8');
+  assert.match(doc, new RegExp(`Standard version: \\*\\*${STANDARD}\\*\\*`));
+  assert.match(doc, new RegExp(`"standard": ${STANDARD},`), 'the example tool.json');
+  assert.match(fs.readFileSync(path.join(HERE, 'skeleton', 'core', 'tool.json'), 'utf8'), new RegExp(`"standard": ${STANDARD},`));
+  assert.match(doc, new RegExp(`\\n\\| ${STANDARD} \\|`), 'a row in the upgrade table');
+  for (const module of Object.keys(KIT)) {
+    assert.match(doc, new RegExp(`\\| \`${module}\` \\| \`${KIT[module]}\` \\|`), `kit table row for ${module}`);
+  }
 });
 
 test('tool-techne meets its own standard, with or without .git', () => {

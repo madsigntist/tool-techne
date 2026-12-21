@@ -1,5 +1,5 @@
 {
-  "standard": 2,
+  "standard": 3,
   "name": "tool-techne",
   "title": "tool-techne",
   "purpose": "Helps anyone start a tool with any AI assistant: a guided start, a tool standard, and the checks that keep each tool to it.",
@@ -28,6 +28,12 @@
   "check": "node scripts/check.mjs",
   "test": "node --test test/standard.test.mjs",
   "reads": [],
+  "portabilitySkip": [
+    "kit",
+    "skeleton",
+    "stacks",
+    "profiles"
+  ],
   "vendored": [],
   "guard": null,
   "kit": [
@@ -37,6 +43,7 @@
     "lint-register-table",
     "setup-check",
     "release",
-    "brief"
+    "brief",
+    "lint-portability"
   ]
 }
