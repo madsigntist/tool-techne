@@ -1018,13 +1018,13 @@ test('views: a new panel carries the view menu, which appears with a second view
   const t = scaffold(root, ['--name', 'view-panel', '--profile', 'panel', '--prefix', 'vp', '--node', '18']);
   assert.equal(t.status, 0, t.out);
   const page = fs.readFileSync(path.join(t.dir, 'gui', 'index.html'), 'utf8');
-  assert.match(page, /<button[^>]*data-view-menu/, 'the menu button is in the header');
-  assert.match(page, /data-view="run"\s+data-view-title="Run"/, 'the starter view is marked');
+  assert.match(page, /<button[^>]*data-pu-view-menu/, 'the menu button is in the header');
+  assert.match(page, /data-pu-view="run"\s+data-pu-view-title="Run"/, 'the starter view is marked');
   const ui = fs.readFileSync(path.join(t.dir, 'gui', 'panel-ui.js'), 'utf8');
   // The behavior itself was driven in Chromium when it was added; this
   // pins the contract the page and the kit share.
   for (const part of ['menu:', 'closeMenu', 'view: () => current', '"panel:view"', 'btn.hidden = views().length < 2',
-    'addEventListener("hashchange"', '[data-view][hidden]']) {
+    'addEventListener("hashchange"', '[data-pu-view][hidden]']) {
     assert.ok(ui.includes(part), `panel-ui.js has ${part}`);
   }
 });
@@ -1055,7 +1055,7 @@ test('modules: --module adds one the panel loads, the brief lists and the check 
   assert.equal(ran.status, 0, ran.out);
   assert.match(ran.out, /Photo Picker: Picks photos for a job\./);
   const page = mods.page(fs.readFileSync(path.join(t.dir, 'gui', 'index.html'), 'utf8'));
-  assert.match(page, /data-view="photo-picker" data-view-title="Photo Picker"/);
+  assert.match(page, /data-pu-view="photo-picker" data-pu-view-title="Photo Picker"/);
   assert.match(page, /data-action="photo-picker\.status"/);
 
   // The brief lists it.

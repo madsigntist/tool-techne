@@ -111,7 +111,7 @@ replaces it.
 | `tool-guard` | `scripts/hooks/tool-guard.mjs` | the edit guard | |
 | `panel-core` | `gui/panel-core.mjs` | the panel's localhost check, job runner, detach, and the old-code check with Restart panel | |
 | `panel-feedback` | `gui/feedback.js` | the page's toasts, inline notifications and old-code banner, from the panel's own tokens | in new panels |
-| `panel-ui` | `gui/panel-ui.js` | the theme switch (`data-theme-switch`), tooltips (`data-tooltip`) that cannot widen the page, the view menu (`data-view-menu`, `data-view`), `PanelUI.menu()` for a row's actions, and `PanelUI.latest()`, which drops an answer to a question since replaced | in new panels |
+| `panel-ui` | `gui/panel-ui.js` | the theme switch (`data-theme-switch`), tooltips (`data-tooltip`) that cannot widen the page, the view menu (`data-pu-view-menu`, `data-pu-view`), `PanelUI.menu()` for a row's actions, and `PanelUI.latest()`, which drops an answer to a question since replaced | in new panels |
 | `panel-tokens` | `gui/tokens.css` | every color, spacing, size and type token a panel and the kit's page files use, light and dark from one value each | in new panels |
 | `check-panel` | `scripts/check-panel.mjs` | the UI standard's checklist in a browser: sideways scroll at 9 widths in light and dark, script errors, one primary, groups over three, text cut short; `scripts/check.mjs` runs it. Pages to load go in `tool.json` `panelCheck` | in new panels |
 | `release` | `scripts/release.mjs` | a ZIP of the tool, verified to work on its own, and publishing it | in new tools |
@@ -357,7 +357,7 @@ Stack `node`.
 - **A panel that grows into a toolkit switches tools from one view menu**
   at the left of its header, never a row of header tabs: tabs run out of
   width as tools are added, and read as one form's sections. Each view's
-  root carries `data-view` and `data-view-title`; the `panel-ui` kit
+  root carries `data-pu-view` and `data-pu-view-title`; the `panel-ui` kit
   module builds the menu, gives each view its own address (`#name`), and
   hides the button while there is one view. The template starts with one.
 
@@ -423,7 +423,7 @@ modules/<name>/
   README.md     the module's guide: what it does, its steps for any AI
   scripts/      its scripts
   actions.mjs   its panel buttons: ACTIONS and LIVE, loaded as "<name>.<action>"
-  view.html     its view, one data-view section, listed in the view menu
+  view.html     its view, one data-pu-view section, listed in the view menu
 ```
 
 `node tool-techne/scripts/new-tool.mjs --module <name> --tool <tool>`

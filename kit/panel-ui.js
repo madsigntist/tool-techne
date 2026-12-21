@@ -53,17 +53,19 @@
  *
  * Views: a toolkit panel's tools, switched from one menu
  *   A panel with more than one view marks each view's root with
- *   data-view="name" data-view-title="Shown name", and puts one button
- *   with data-view-menu at the left of its header. The button shows a
+ *   data-pu-view="name" data-pu-view-title="Shown name", and puts one button
+ *   with data-pu-view-menu at the left of its header. The button shows a
  *   menu icon and the current view's title; its menu lists every view,
  *   the current one checked. Each view is a place with its own address
  *   (#name), so the items are links: Back works, and a view can be
  *   bookmarked. Only the current view is shown; the first is the default.
  *   With one view the button stays hidden. A button with icon children
- *   names the view in its [data-view-name] child instead of its text.
+ *   names the view in its [data-pu-view-name] child instead of its text.
  *   On a switch, focus moves to the view's first heading, the page title
  *   becomes "View, Panel", and window gets a "panel:view" event with
  *   detail {view, was}, for loading what that view shows.
+ *   The pu- prefix keeps clear of a panel's own data-view attributes,
+ *   which older panels use for menus they built by hand.
  *   Why a menu and not tabs: tabs run out of width as a toolkit grows,
  *   and a row of them reads as one form's sections, not separate tools.
  *
@@ -202,17 +204,17 @@
   background: var(--button-danger);
   color: var(--text-on-color);
 }
-[data-view-menu] {
+[data-pu-view-menu] {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-03);
   font-weight: 600;
 }
-[data-view-menu][hidden],
-[data-view][hidden] {
+[data-pu-view-menu][hidden],
+[data-pu-view][hidden] {
   display: none;
 }
-[data-view-menu]::before {
+[data-pu-view-menu]::before {
   content: "";
   flex: none;
   width: 1rem;
@@ -430,13 +432,13 @@
   const baseTitle = document.title;
 
   /** @return {!Array<!HTMLElement>} Every view's root, in page order. */
-  const views = () => [...document.querySelectorAll("[data-view]")];
+  const views = () => [...document.querySelectorAll("[data-pu-view]")];
 
   /**
    * @param {!HTMLElement} v A view's root.
    * @return {string} Its shown name.
    */
-  const titleOf = (v) => v.dataset.viewTitle || v.dataset.view;
+  const titleOf = (v) => v.dataset.puViewTitle || v.dataset.puView;
 
   /**
    * Shows the view the address names, or the first.
@@ -450,14 +452,14 @@
       return;
     }
     const want = decodeURIComponent(location.hash.slice(1));
-    const v = all.find((x) => x.dataset.view === want) || all[0];
+    const v = all.find((x) => x.dataset.puView === want) || all[0];
     const was = current;
-    current = v.dataset.view;
+    current = v.dataset.puView;
     all.forEach((x) => {
       x.hidden = x !== v;
     });
-    document.querySelectorAll("[data-view-menu]").forEach((btn) => {
-      (btn.querySelector("[data-view-name]") || btn).textContent = titleOf(v);
+    document.querySelectorAll("[data-pu-view-menu]").forEach((btn) => {
+      (btn.querySelector("[data-pu-view-name]") || btn).textContent = titleOf(v);
       btn.setAttribute("aria-label", `View: ${titleOf(v)}`);
     });
     document.title = baseTitle ? `${titleOf(v)}, ${baseTitle}` : titleOf(v);
@@ -546,7 +548,7 @@
     });
     window.addEventListener("resize", () => closeMenu(false));
 
-    document.querySelectorAll("[data-view-menu]").forEach((btn) => {
+    document.querySelectorAll("[data-pu-view-menu]").forEach((btn) => {
       // One view needs no menu; the button appears with the second.
       btn.hidden = views().length < 2;
       btn.setAttribute("aria-haspopup", "menu");
@@ -559,8 +561,8 @@
         }
         openMenu(btn, views().map((v) => ({
           label: titleOf(v),
-          view: v.dataset.view,
-          current: v.dataset.view === current,
+          view: v.dataset.puView,
+          current: v.dataset.puView === current,
         })), {align: "start"});
       });
     });

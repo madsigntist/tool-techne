@@ -22,7 +22,7 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
   commands, guides and RUNBOOK headings, and ranks the matches. The
   guided start and `guides/build-a-feature.md` step 1 run it.
 - **A toolkit panel switches tools from one view menu.** The `panel-ui`
-  kit module builds it from `data-view` sections and a `data-view-menu`
+  kit module builds it from `data-pu-view` sections and a `data-pu-view-menu`
   button: each view has its own address, the button shows the current
   one, and it stays hidden with a single view. `PanelUI.menu()` opens the
   same menu for a row's actions. The panel template starts with one view.

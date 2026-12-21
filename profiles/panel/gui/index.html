@@ -272,8 +272,8 @@
     <header class="panel__head">
       <div class="panel__tools">
         <!-- The view menu (kit panel-ui): appears when a second
-             data-view section is added, one per tool or module. -->
-        <button class="btn" type="button" data-view-menu></button>
+             data-pu-view section is added, one per tool or module. -->
+        <button class="btn" type="button" data-pu-view-menu></button>
         <h1 class="panel__title">{{TITLE}}</h1>
       </div>
       <div class="panel__tools">
@@ -286,8 +286,8 @@
     </header>
 
     <!-- RUN -->
-    <section class="panel__section" aria-labelledby="run-h" data-view="run"
-      data-view-title="Run">
+    <section class="panel__section" aria-labelledby="run-h" data-pu-view="run"
+      data-pu-view-title="Run">
       <h2 id="run-h" class="panel__heading">Run</h2>
       <div class="panel__field">
         <label class="panel__label" for="record">Record</label>
@@ -351,7 +351,7 @@
       const confirmInput = document.getElementById('confirm-input');
       const runSection = document.getElementById('actions');
       // A result shows in the view on screen: a module's, or Run.
-      const here = () => document.querySelector('[data-view]:not([hidden])') ||
+      const here = () => document.querySelector('[data-pu-view]:not([hidden])') ||
           runSection;
       const {notify, onLog} = window.PanelFeedback;
       onLog((text) => {
