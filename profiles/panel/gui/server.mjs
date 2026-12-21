@@ -101,6 +101,8 @@ const server = http.createServer(async (req, res) => {
   try {
     // The old-code banner, Restart panel and gui/feedback.js.
     if (self(req, res, u)) return;
+    // A module's own requests (its routes.mjs) and its view.js.
+    if (await modules.route(req, res, u)) return;
     if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/index.html')) {
       res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'});
       return res.end(modules.page(fs.readFileSync(path.join(ROOT, 'gui', 'index.html'), 'utf8')));

@@ -1058,6 +1058,29 @@ test('modules: --module adds one the panel loads, the brief lists and the check 
   assert.match(page, /data-pu-view="photo-picker" data-pu-view-title="Photo Picker"/);
   assert.match(page, /data-action="photo-picker\.status"/);
 
+  // A module's own script and routes: the page loads view.js after its
+  // own script, and the panel answers the module's requests.
+  fs.writeFileSync(path.join(t.dir, 'modules', 'photo-picker', 'view.js'), 'window.picked = true;\n');
+  fs.writeFileSync(path.join(t.dir, 'modules', 'photo-picker', 'routes.mjs'),
+      "export function handle(req, res, u) {\n  if (u.pathname !== '/api/photos') return false;\n  res.end('[]');\n  return true;\n}\n");
+  const mods2 = await core.loadModules(t.dir);
+  const page2 = mods2.page(fs.readFileSync(path.join(t.dir, 'gui', 'index.html'), 'utf8'));
+  assert.ok(page2.indexOf('<script src="/modules/photo-picker/view.js"></script>') > page2.indexOf('window.PanelPage'),
+      'view.js loads after the page script');
+  const {PassThrough} = await import('node:stream');
+  const reply = async (pathname) => {
+    const res = new PassThrough();
+    let body = '';
+    res.on('data', (c) => (body += c));
+    res.writeHead = () => res;
+    const handled = await mods2.route({method: 'GET'}, res, new URL(pathname, 'http://localhost'));
+    await new Promise((r) => (res.writableEnded ? setImmediate(r) : res.on('finish', r)));
+    return {handled, body};
+  };
+  assert.deepEqual(await reply('/api/photos'), {handled: true, body: '[]'});
+  assert.deepEqual(await reply('/modules/photo-picker/view.js'), {handled: true, body: 'window.picked = true;\n'});
+  assert.equal((await mods2.route({method: 'GET'}, {}, new URL('/modules/other/view.js', 'http://localhost'))), false);
+
   // The brief lists it.
   assert.match(runIn(t.dir, 'scripts/brief.mjs').out, /Modules: 1[\s\S]*photo-picker: Picks photos for a job\. \(modules\/photo-picker\/README\.md\)/);
 

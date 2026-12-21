@@ -424,6 +424,8 @@ modules/<name>/
   scripts/      its scripts
   actions.mjs   its panel buttons: ACTIONS and LIVE, loaded as "<name>.<action>"
   view.html     its view, one data-pu-view section, listed in the view menu
+  view.js       optional: the view's script, loaded after the page's own
+  routes.mjs    optional: handle(req, res, u) for the module's own requests
 ```
 
 `node tool-techne/scripts/new-tool.mjs --module <name> --tool <tool>`

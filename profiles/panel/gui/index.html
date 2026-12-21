@@ -487,6 +487,10 @@
             document.body.textContent = 'Panel shut down. Close this tab.';
           });
 
+      // What a module's view.js may use (loadModules loads it after this
+      // script): run an action, and say where a result shows.
+      window.PanelPage = {run, here};
+
       load();
     })();
   </script>

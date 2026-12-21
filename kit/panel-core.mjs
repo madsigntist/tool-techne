@@ -311,7 +311,12 @@ const VIEWS_MARK = '<!-- MODULE VIEWS -->';
  * function building an argument list) and LIVE (names); they join the
  * panel's as "<module>.<name>", so two modules may reuse a name. Its
  * view.html is put into the page where gui/index.html has
- * <!-- MODULE VIEWS -->, in tool.json order.
+ * <!-- MODULE VIEWS -->, in tool.json order. Its view.js, if any, is
+ * served at /modules/<name>/view.js and loaded at the end of the page,
+ * after the page's own script, so it can use what that script shares
+ * (window.PanelPage in the template). Its routes.mjs, if any, exports
+ * handle(req, res, u), which answers the module's own requests and
+ * returns true, or returns false (sync or as a promise) to pass.
  *
  * Why here: every toolkit panel needs the same wiring, and a module is
  * meant to be added or removed by its folder and one tool.json entry,
@@ -320,9 +325,11 @@ const VIEWS_MARK = '<!-- MODULE VIEWS -->';
  * @param {string} root The tool folder.
  * @return {!Promise<{actions: !Object<string, function(!Object):
  *     !Array<string>>, live: !Array<string>, dirs: !Array<string>,
- *     page: function(string): string}>} The modules' actions and live
- *     names; their folders (for panelSelf's dirs); and page(html), which
- *     puts their views into the page's HTML.
+ *     page: function(string): string, route: function(!Object, !Object,
+ *     !URL): !Promise<boolean>}>} The modules' actions and live names;
+ *     their folders (for panelSelf's dirs); page(html), which puts their
+ *     views and scripts into the page's HTML; and route(req, res, u),
+ *     which answers a module's request and resolves true, or false.
  * @throws {Error} When a listed module's folder is missing, or its
  *     actions.mjs exports something that is not a function.
  */
@@ -338,6 +345,8 @@ export async function loadModules(root) {
   const live = [];
   const dirs = [];
   const views = [];
+  const scripts = [];
+  const handlers = [];
   for (const name of names) {
     const dir = path.join(root, 'modules', name);
     if (!fs.existsSync(dir)) throw new Error(`tool.json lists module ${name}, and modules/${name}/ is missing`);
@@ -353,11 +362,32 @@ export async function loadModules(root) {
     }
     const view = path.join(dir, 'view.html');
     if (fs.existsSync(view)) views.push(fs.readFileSync(view, 'utf8'));
+    if (fs.existsSync(path.join(dir, 'view.js'))) scripts.push(name);
+    const routes = path.join(dir, 'routes.mjs');
+    if (fs.existsSync(routes)) {
+      const mod = await import(pathToFileURL(routes).href);
+      if (typeof mod.handle !== 'function') throw new Error(`modules/${name}/routes.mjs must export handle(req, res, u)`);
+      handlers.push(mod.handle);
+    }
   }
   return {
     actions,
     live,
     dirs,
-    page: (html) => html.replace(VIEWS_MARK, views.join('\n')),
+    page: (html) => html
+        .replace(VIEWS_MARK, views.join('\n'))
+        .replace(/<\/body>/i, (end) => `${scripts.map((n) => `<script src="/modules/${n}/view.js"></script>\n`).join('')}${end}`),
+    route: async (req, res, u) => {
+      const js = /^\/modules\/([a-z][a-z0-9-]{0,62})\/view\.js$/.exec(u.pathname);
+      if (req.method === 'GET' && js && scripts.includes(js[1])) {
+        res.writeHead(200, {'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache'});
+        fs.createReadStream(path.join(root, 'modules', js[1], 'view.js')).pipe(res);
+        return true;
+      }
+      for (const handle of handlers) {
+        if (await handle(req, res, u)) return true;
+      }
+      return false;
+    },
   };
 }
