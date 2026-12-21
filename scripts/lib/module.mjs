@@ -85,7 +85,7 @@ export function addModule({name, tool, title, purpose, dry}) {
     fs.writeFileSync(file, `${JSON.stringify(parsed, null, 2)}\n`);
     done.push(`tool.json lists module ${name}`);
     if (panel && !fs.readFileSync(path.join(tool, 'gui', 'index.html'), 'utf8').includes('<!-- MODULE VIEWS -->')) {
-      todo.push('gui/index.html has no <!-- MODULE VIEWS --> yet: add it where views go, and a data-view-menu button to the header');
+      todo.push('gui/index.html has no <!-- MODULE VIEWS --> yet: add it where views go, and a data-pu-view-menu button to the header');
     }
   } else {
     done.push(`would write modules/${name}/ and list it in tool.json`);

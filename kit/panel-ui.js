@@ -62,7 +62,8 @@
  *   With one view the button stays hidden. A button with icon children
  *   names the view in its [data-pu-view-name] child instead of its text.
  *   On a switch, focus moves to the view's first heading, the page title
- *   becomes "View, Panel", and window gets a "panel:view" event with
+ *   becomes "View, Panel" (so the page's own <title> is the panel's name
+ *   alone), and window gets a "panel:view" event with
  *   detail {view, was}, for loading what that view shows.
  *   The pu- prefix keeps clear of a panel's own data-view attributes,
  *   which older panels use for menus they built by hand.
