@@ -5,6 +5,8 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+## 1.4.0
+
 - **Packages stay current, and every update is tested (standard 9b).**
   New tools carry `.github/dependabot.yml` (npm or pip by stack, plus
   GitHub Actions; minor and patch grouped; major `@types/node` left to
