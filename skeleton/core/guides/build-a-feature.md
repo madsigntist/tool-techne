@@ -19,6 +19,17 @@ Ask about anything you would otherwise guess. If the feature needs
 something this kind of tool cannot do (a page cannot act while it is
 closed), say so now, before any code.
 
+Check nothing else already does it. If `tool-techne` sits beside this
+tool, run this from the folder that holds them both:
+
+```
+node tool-techne/scripts/overlap.mjs "<what it does, in a few words>"
+```
+
+It lists the tools, scripts and commands that say they do something
+similar. If one is close, say which and ask whether to reuse or extend it
+instead. A second copy of a job is twice the upkeep.
+
 If it will take more than one session, start a plan first:
 [plan-a-long-feature.md](plan-a-long-feature.md).
 

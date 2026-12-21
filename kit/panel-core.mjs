@@ -16,6 +16,8 @@
  *   - detach(): `--detach` relaunches the panel as its own process.
  *   - panelSelf(): the old-code check, Restart panel, and the kit's page
  *     files (feedback.js, panel-ui.js, tokens.css).
+ *   - loadModules(): a toolkit's modules (tool.json "modules"), their
+ *     actions and their views.
  *
  * What stays in each tool's gui/server.mjs: its ACTIONS table, input
  * validation, LIVE set, routes and anything it does when a job ends.
@@ -23,6 +25,7 @@
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 
 /**
  * With `--detach`, relaunches this script as its own background process,
@@ -296,5 +299,65 @@ export function panelSelf({root, server, logFile, running, dirs = ['gui', 'lib',
       return true;
     }
     return false;
+  };
+}
+
+/** Where gui/index.html takes the modules' views. */
+const VIEWS_MARK = '<!-- MODULE VIEWS -->';
+
+/**
+ * Loads a toolkit's modules: tool.json "modules" names them, each in
+ * modules/<name>/. A module's actions.mjs exports ACTIONS (name to a
+ * function building an argument list) and LIVE (names); they join the
+ * panel's as "<module>.<name>", so two modules may reuse a name. Its
+ * view.html is put into the page where gui/index.html has
+ * <!-- MODULE VIEWS -->, in tool.json order.
+ *
+ * Why here: every toolkit panel needs the same wiring, and a module is
+ * meant to be added or removed by its folder and one tool.json entry,
+ * without editing the server or the page.
+ *
+ * @param {string} root The tool folder.
+ * @return {!Promise<{actions: !Object<string, function(!Object):
+ *     !Array<string>>, live: !Array<string>, dirs: !Array<string>,
+ *     page: function(string): string}>} The modules' actions and live
+ *     names; their folders (for panelSelf's dirs); and page(html), which
+ *     puts their views into the page's HTML.
+ * @throws {Error} When a listed module's folder is missing, or its
+ *     actions.mjs exports something that is not a function.
+ */
+export async function loadModules(root) {
+  let names = [];
+  try {
+    const m = JSON.parse(fs.readFileSync(path.join(root, 'tool.json'), 'utf8').replace(/^\uFEFF/, ''));
+    names = Object.keys(m.modules || {});
+  } catch {
+    names = [];
+  }
+  const actions = {};
+  const live = [];
+  const dirs = [];
+  const views = [];
+  for (const name of names) {
+    const dir = path.join(root, 'modules', name);
+    if (!fs.existsSync(dir)) throw new Error(`tool.json lists module ${name}, and modules/${name}/ is missing`);
+    dirs.push(`modules/${name}`);
+    const file = path.join(dir, 'actions.mjs');
+    if (fs.existsSync(file)) {
+      const mod = await import(pathToFileURL(file).href);
+      for (const [k, fn] of Object.entries(mod.ACTIONS || {})) {
+        if (typeof fn !== 'function') throw new Error(`modules/${name}/actions.mjs: ACTIONS.${k} is not a function`);
+        actions[`${name}.${k}`] = fn;
+      }
+      for (const k of mod.LIVE || []) live.push(`${name}.${k}`);
+    }
+    const view = path.join(dir, 'view.html');
+    if (fs.existsSync(view)) views.push(fs.readFileSync(view, 'utf8'));
+  }
+  return {
+    actions,
+    live,
+    dirs,
+    page: (html) => html.replace(VIEWS_MARK, views.join('\n')),
   };
 }

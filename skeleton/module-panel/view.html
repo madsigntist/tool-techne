@@ -1,0 +1,11 @@
+<!-- {{MODULE_TITLE}}: the view of module {{MODULE}}. The panel puts it in
+     the page where gui/index.html says MODULE VIEWS, and the view menu
+     lists it. A button runs one of its actions with data-action. -->
+<section class="panel__section" data-view="{{MODULE}}" data-view-title="{{MODULE_TITLE}}"
+  aria-labelledby="{{MODULE}}-h" hidden>
+  <h2 id="{{MODULE}}-h" class="panel__heading">{{MODULE_TITLE}}</h2>
+  <p>{{MODULE_PURPOSE}}</p>
+  <div class="panel__actions">
+    <button class="btn btn--tertiary" type="button" data-action="{{MODULE}}.status">Status</button>
+  </div>
+</section>

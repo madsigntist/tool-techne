@@ -986,6 +986,103 @@ test('the standard, its example and the skeleton name the same version and every
   }
 });
 
+test('overlap: finds the tool that already does a job, leaves resting tools out unless asked', () => {
+  const root = parentFolder();
+  const a = scaffold(root, ['--name', 'photo-desk', '--profile', 'cli', '--prefix', 'pd']);
+  const b = scaffold(root, ['--name', 'note-pad', '--profile', 'cli', '--prefix', 'np']);
+  assert.equal(a.status, 0, a.out);
+  assert.equal(b.status, 0, b.out);
+  fs.writeFileSync(path.join(a.dir, 'scripts', 'fetch-photos.mjs'),
+      '/**\n * Downloads brand photos from the asset library into a job folder.\n */\n');
+  fs.writeFileSync(path.join(b.dir, 'commands', 'np-write.md'),
+      '---\ndescription: "Use when: writing a note."\n---\n\nWrite a note.\n');
+  const overlap = (...x) => spawnSync(process.execPath, [path.join(HERE, 'scripts', 'overlap.mjs'), ...x, '--root', root],
+      {encoding: 'utf8', env: ENV});
+
+  const r = overlap('download brand photo');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /photo-desk +scripts\/fetch-photos\.mjs/, 'stems meet: photos, downloads');
+  assert.doesNotMatch(r.stdout, /note-pad +commands/);
+  assert.match(overlap('write a note').stdout, /note-pad +commands\/np-write\.md/);
+  assert.match(overlap('juggle flaming torches').stdout, /Nothing found/);
+
+  const mp = path.join(a.dir, 'tool.json');
+  fs.writeFileSync(mp, JSON.stringify({...JSON.parse(fs.readFileSync(mp, 'utf8')), status: 'archived'}, null, 2));
+  assert.doesNotMatch(overlap('download brand photo').stdout, /fetch-photos/, 'an archived tool is left out');
+  assert.match(overlap('download brand photo', '--all').stdout, /photo-desk \(archived\) +scripts\/fetch-photos/);
+  assert.equal(overlap().status, 1, 'no words is a usage error');
+});
+
+test('views: a new panel carries the view menu, which appears with a second view', () => {
+  const root = parentFolder();
+  const t = scaffold(root, ['--name', 'view-panel', '--profile', 'panel', '--prefix', 'vp', '--node', '18']);
+  assert.equal(t.status, 0, t.out);
+  const page = fs.readFileSync(path.join(t.dir, 'gui', 'index.html'), 'utf8');
+  assert.match(page, /<button[^>]*data-view-menu/, 'the menu button is in the header');
+  assert.match(page, /data-view="run"\s+data-view-title="Run"/, 'the starter view is marked');
+  const ui = fs.readFileSync(path.join(t.dir, 'gui', 'panel-ui.js'), 'utf8');
+  // The behavior itself was driven in Chromium when it was added; this
+  // pins the contract the page and the kit share.
+  for (const part of ['menu:', 'closeMenu', 'view: () => current', '"panel:view"', 'btn.hidden = views().length < 2',
+    'addEventListener("hashchange"', '[data-view][hidden]']) {
+    assert.ok(ui.includes(part), `panel-ui.js has ${part}`);
+  }
+});
+
+test('modules: --module adds one the panel loads, the brief lists and the check holds to its folder', async () => {
+  const root = parentFolder();
+  const t = scaffold(root, ['--name', 'kit-box', '--profile', 'panel', '--prefix', 'kb', '--node', '18']);
+  assert.equal(t.status, 0, t.out);
+  const add = (...x) => spawnSync(process.execPath, [NEW_TOOL, '--root', root, ...x], {encoding: 'utf8', env: ENV});
+  const r = add('--module', 'photo-picker', '--tool', 'kit-box', '--purpose', 'Picks photos for a job.');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout, /TODO/, 'the panel template already has a place for views');
+  for (const f of ['README.md', 'scripts/status.mjs', 'actions.mjs', 'view.html']) {
+    assert.ok(fs.existsSync(path.join(t.dir, 'modules', 'photo-picker', f)), f);
+  }
+  const m = JSON.parse(fs.readFileSync(path.join(t.dir, 'tool.json'), 'utf8'));
+  assert.deepEqual(m.modules['photo-picker'], {title: 'Photo Picker', purpose: 'Picks photos for a job.'});
+  assert.deepEqual(checkTool(t.dir).fails, []);
+  assert.equal(add('--module', 'photo-picker', '--tool', 'kit-box').status, 1, 'a second with the same name is refused');
+  assert.equal(add('--module', 'Bad Name', '--tool', 'kit-box').status, 1);
+
+  // The panel loads its action under the module's name, and its view.
+  const core = await import(`${new URL(`file:///${path.join(t.dir, 'gui', 'panel-core.mjs').replace(/\\/g, '/')}`).href}?${Date.now()}`);
+  const mods = await core.loadModules(t.dir);
+  assert.deepEqual(Object.keys(mods.actions), ['photo-picker.status']);
+  const argv = mods.actions['photo-picker.status']({});
+  const ran = runIn(t.dir, ...argv);
+  assert.equal(ran.status, 0, ran.out);
+  assert.match(ran.out, /Photo Picker: Picks photos for a job\./);
+  const page = mods.page(fs.readFileSync(path.join(t.dir, 'gui', 'index.html'), 'utf8'));
+  assert.match(page, /data-view="photo-picker" data-view-title="Photo Picker"/);
+  assert.match(page, /data-action="photo-picker\.status"/);
+
+  // The brief lists it.
+  assert.match(runIn(t.dir, 'scripts/brief.mjs').out, /Modules: 1[\s\S]*photo-picker: Picks photos for a job\. \(modules\/photo-picker\/README\.md\)/);
+
+  // Each broken part fails the check.
+  assert.equal(add('--module', 'order-desk', '--tool', 'kit-box').status, 0);
+  const reach = path.join(t.dir, 'modules', 'order-desk', 'scripts', 'reach.mjs');
+  // portability-ok: fixture
+  fs.writeFileSync(reach, "import {x} from '../../photo-picker/scripts/status.mjs';\n");
+  assert.ok(hasFail(checkTool(t.dir), /modules\.order-desk: modules\/order-desk\/scripts\/reach\.mjs reaches into another module/));
+  fs.rmSync(reach);
+  const readme = path.join(t.dir, 'modules', 'order-desk', 'README.md');
+  fs.renameSync(readme, `${readme}.x`);
+  assert.ok(hasFail(checkTool(t.dir), /modules\.order-desk: modules\/order-desk\/README\.md is missing/));
+  fs.renameSync(`${readme}.x`, readme);
+  const pagePath = path.join(t.dir, 'gui', 'index.html');
+  const html = fs.readFileSync(pagePath, 'utf8');
+  fs.writeFileSync(pagePath, html.replace('<!-- MODULE VIEWS -->', ''));
+  assert.ok(hasFail(checkTool(t.dir), /has a view, and gui\/index\.html has no <!-- MODULE VIEWS -->/));
+  fs.writeFileSync(pagePath, html);
+  fs.mkdirSync(path.join(t.dir, 'modules', 'stray'));
+  fs.writeFileSync(path.join(t.dir, 'modules', 'stray', 'README.md'), '# Stray\n');
+  assert.ok(checkTool(t.dir).warns.some((w) => /modules\/stray is not in tool\.json "modules"/.test(w)));
+  assert.deepEqual(checkTool(t.dir).fails, []);
+});
+
 test('tool-techne meets its own standard, with or without .git', () => {
   // A downloaded ZIP has no .git, and is still a working copy.
   const fails = checkTool(HERE).fails.filter((f) => !/not its own git repo/.test(f));

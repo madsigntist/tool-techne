@@ -13,6 +13,8 @@ dependencies.
 | `skeleton/core/` | Copied into every new tool. Text files carry `{{TOKENS}}` |
 | `stacks/<stack>/` | Layered on for the chosen stack. `*.append` files are added to the end of the matching file |
 | `profiles/panel/` | Layered on for `--profile panel`: `gui/server.mjs` (on `panel-core`), `gui/index.html`, `scripts/status.mjs`, the `<prefix>-panel` command |
+| `skeleton/module/`, `skeleton/module-panel/` | A module's folder (`new-tool.mjs --module`): its guide and first script, plus its panel actions and view in a panel tool |
+| `scripts/lib/module.mjs` | Writes a module into a tool that exists and lists it in its `tool.json`. Writes nothing else |
 | `profiles/guard/` | Layered on for `--guard`: the `<prefix>-tool` command and the hook entries |
 | `scripts/new-tool.mjs` | The scaffolder |
 | `scripts/upgrade.mjs`, `scripts/lib/upgrades.mjs` | One idempotent step per standard version; `upgrade.mjs` runs those above a tool's `standard`, `migrate.mjs` runs them all after moving a tool over |
@@ -21,6 +23,7 @@ dependencies.
 | `scripts/check-standard.mjs` | The command line over `scripts/lib/standard.mjs` |
 | `scripts/lib/standard.mjs` | Every checkable rule as functions, plus `PROFILES`, `STACKS` and `KIT`. Changes no file |
 | `scripts/kit.mjs` | Syncs and reports kit copies |
+| `scripts/overlap.mjs` | Searches the tools beside tool-techne for one that already does a job. Reads only |
 | `scripts/release.mjs` | Builds the release ZIP, verifies an unzipped copy, and with `--publish` tags and creates the GitHub release |
 | `scripts/lib/zip.mjs` | Reads a ZIP with Node's zlib, so verifying a release needs no unzip program |
 | `test/standard.test.mjs` | Scaffolds real tools into a temp folder and breaks them one part at a time |

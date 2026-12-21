@@ -1,6 +1,7 @@
 /**
- * The page behavior every panel shares: the theme switch, tooltips and a
- * guard against answers that arrive after the question changed.
+ * The page behavior every panel shares: the theme switch, tooltips, menus,
+ * the view menu, and a guard against answers that arrive after the
+ * question changed.
  *
  * TOOL-KIT MODULE "panel-ui". The source is tool-techne/kit/. Never edit
  * a tool's copy: edit the source, then run
@@ -50,11 +51,40 @@
  *   search drawn for the letters typed before, a list drawn for the
  *   account chosen before).
  *
+ * Views: a toolkit panel's tools, switched from one menu
+ *   A panel with more than one view marks each view's root with
+ *   data-view="name" data-view-title="Shown name", and puts one button
+ *   with data-view-menu at the left of its header. The button shows a
+ *   menu icon and the current view's title; its menu lists every view,
+ *   the current one checked. Each view is a place with its own address
+ *   (#name), so the items are links: Back works, and a view can be
+ *   bookmarked. Only the current view is shown; the first is the default.
+ *   With one view the button stays hidden. A button with icon children
+ *   names the view in its [data-view-name] child instead of its text.
+ *   On a switch, focus moves to the view's first heading, the page title
+ *   becomes "View, Panel", and window gets a "panel:view" event with
+ *   detail {view, was}, for loading what that view shows.
+ *   Why a menu and not tabs: tabs run out of width as a toolkit grows,
+ *   and a row of them reads as one form's sections, not separate tools.
+ *
+ * window.PanelUI.menu(trigger, items, {align})
+ *   Opens a menu under a button: a row's actions, a toolkit's views.
+ *   items: [{label, fn} | {label, href} | {label, view, current} |
+ *   {..., danger: true}]. fn runs on choose, href opens a new tab, view
+ *   goes to #view. align "start" opens from the button's left edge. Arrow
+ *   keys, Home and End move; Escape closes and returns focus; a click
+ *   outside, Tab or a resize closes. One menu element serves all, fixed
+ *   to the window, so a table that scrolls sideways cannot clip it.
+ *   PanelUI.closeMenu() closes it.
+ *
+ * window.PanelUI.view()    the current view's name, or "" with none.
  * window.PanelUI.theme()   "light" or "dark", as drawn now.
  * window.PanelUI.tip(el)   shows el's tooltip now; hideTip() hides it.
  *
  * Colors come only from the panel's tokens: --background-inverse,
- * --text-inverse, --shadow, --border-strong-01, --text-secondary.
+ * --text-inverse, --shadow, --border-strong-01, --text-secondary,
+ * --layer-02, --layer-hover-02, --text-primary, --border-subtle-01,
+ * --text-error, --button-danger, --text-on-color.
  */
 (function () {
   "use strict";
@@ -116,6 +146,80 @@
   font-weight: 600;
   line-height: 1;
   cursor: help;
+}
+.pu-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 950;
+  min-width: 12rem;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: var(--spacing-02) 0;
+  list-style: none;
+  border-radius: var(--radius);
+  background: var(--layer-02);
+  box-shadow: 0 2px 6px var(--shadow);
+}
+.pu-menu__item {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-md);
+  padding: 0 var(--spacing-05);
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pu-menu__item:hover,
+.pu-menu__item:focus-visible {
+  background: var(--layer-hover-02);
+  color: var(--text-primary);
+}
+.pu-menu__item[aria-current="page"] {
+  font-weight: 600;
+}
+.pu-menu__item[aria-current="page"]::after {
+  content: "";
+  width: 0.375rem;
+  height: 0.75rem;
+  margin: -0.25rem 0.125rem 0 auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.pu-menu__item--danger {
+  border-top: 1px solid var(--border-subtle-01);
+  color: var(--text-error);
+}
+.pu-menu__item--danger:hover,
+.pu-menu__item--danger:focus-visible {
+  background: var(--button-danger);
+  color: var(--text-on-color);
+}
+[data-view-menu] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-03);
+  font-weight: 600;
+}
+[data-view-menu][hidden],
+[data-view][hidden] {
+  display: none;
+}
+[data-view-menu]::before {
+  content: "";
+  flex: none;
+  width: 1rem;
+  height: 0.75rem;
+  background: linear-gradient(currentColor 0 0) top / 100% 2px no-repeat,
+    linear-gradient(currentColor 0 0) center / 100% 2px no-repeat,
+    linear-gradient(currentColor 0 0) bottom / 100% 2px no-repeat;
 }
 @media (prefers-reduced-motion: reduce) {
   .pu-tip { transition-duration: 0.01ms; }
@@ -229,6 +333,150 @@
   }
 
   /* ================================
+     MENU
+     ================================ */
+  let menu = null;
+  let menuFor = null;
+
+  /**
+   * Opens the menu under a button.
+   * @param {!HTMLElement} trigger The button.
+   * @param {!Array<{label: string, fn: (function(): void|undefined),
+   *     href: (string|undefined), view: (string|undefined),
+   *     current: (boolean|undefined), danger: (boolean|undefined)}>} items
+   *     The items, in order.
+   * @param {{align: (string|undefined)}=} opts "start" opens from the
+   *     button's left edge.
+   * @return {void}
+   */
+  function openMenu(trigger, items, {align = "end"} = {}) {
+    closeMenu(false);
+    hideTip();
+    menu.replaceChildren(...items.map((it) => {
+      const li = document.createElement("li");
+      li.setAttribute("role", "none");
+      const item = document.createElement(it.href || it.view ? "a" : "button");
+      item.className = `pu-menu__item${it.danger ? " pu-menu__item--danger" : ""}`;
+      item.textContent = it.label;
+      item.setAttribute("role", "menuitem");
+      item.tabIndex = -1;
+      if (it.view) {
+        item.href = `#${it.view}`;
+        if (it.current) {
+          item.setAttribute("aria-current", "page");
+        }
+        item.addEventListener("click", (e) => {
+          if (it.current) {
+            e.preventDefault();
+          }
+          closeMenu(Boolean(it.current));
+        });
+      } else if (it.href) {
+        item.href = it.href;
+        item.target = "_blank";
+        item.rel = "noopener";
+        item.addEventListener("click", () => closeMenu(false));
+      } else {
+        item.type = "button";
+        item.addEventListener("click", () => {
+          closeMenu(true);
+          if (it.fn) {
+            it.fn();
+          }
+        });
+      }
+      li.append(item);
+      return li;
+    }));
+    menu.hidden = false;
+    menuFor = trigger;
+    trigger.setAttribute("aria-expanded", "true");
+    const r = trigger.getBoundingClientRect();
+    const box = menu.getBoundingClientRect();
+    const below = r.bottom + box.height + GAP < window.innerHeight;
+    const top = below ? r.bottom + 2 : Math.max(GAP, r.top - box.height - 2);
+    const from = align === "start" ? r.left : r.right - box.width;
+    const left = Math.min(Math.max(GAP, from), window.innerWidth - box.width - GAP);
+    menu.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+    const first = menu.querySelector('[aria-current="page"]') ||
+        menu.querySelector(".pu-menu__item");
+    if (first) {
+      first.focus();
+    }
+  }
+
+  /**
+   * @param {boolean=} refocus Return focus to the menu's button.
+   * @return {void}
+   */
+  function closeMenu(refocus = false) {
+    if (!menu || menu.hidden) {
+      return;
+    }
+    menu.hidden = true;
+    if (menuFor) {
+      menuFor.setAttribute("aria-expanded", "false");
+      if (refocus && menuFor.isConnected) {
+        menuFor.focus();
+      }
+    }
+    menuFor = null;
+  }
+
+  /* ================================
+     VIEWS
+     ================================ */
+  let current = "";
+  const baseTitle = document.title;
+
+  /** @return {!Array<!HTMLElement>} Every view's root, in page order. */
+  const views = () => [...document.querySelectorAll("[data-view]")];
+
+  /**
+   * @param {!HTMLElement} v A view's root.
+   * @return {string} Its shown name.
+   */
+  const titleOf = (v) => v.dataset.viewTitle || v.dataset.view;
+
+  /**
+   * Shows the view the address names, or the first.
+   * @param {boolean} focus Move focus to its heading (a switch, not the
+   *     first load).
+   * @return {void}
+   */
+  function showView(focus) {
+    const all = views();
+    if (!all.length) {
+      return;
+    }
+    const want = decodeURIComponent(location.hash.slice(1));
+    const v = all.find((x) => x.dataset.view === want) || all[0];
+    const was = current;
+    current = v.dataset.view;
+    all.forEach((x) => {
+      x.hidden = x !== v;
+    });
+    document.querySelectorAll("[data-view-menu]").forEach((btn) => {
+      (btn.querySelector("[data-view-name]") || btn).textContent = titleOf(v);
+      btn.setAttribute("aria-label", `View: ${titleOf(v)}`);
+    });
+    document.title = baseTitle ? `${titleOf(v)}, ${baseTitle}` : titleOf(v);
+    if (focus && was !== current) {
+      const h = v.querySelector("h1, h2, h3");
+      if (h) {
+        if (!h.hasAttribute("tabindex")) {
+          h.tabIndex = -1;
+        }
+        h.focus();
+      }
+    }
+    if (was !== current) {
+      window.dispatchEvent(new CustomEvent("panel:view",
+          {detail: {view: current, was}}));
+    }
+  }
+
+  /* ================================
      THEME
      ================================ */
   /**
@@ -263,6 +511,61 @@
     tip.id = "pu-tip";
     tip.setAttribute("role", "tooltip");
     document.body.append(tip);
+
+    menu = document.createElement("ul");
+    menu.className = "pu-menu";
+    menu.id = "pu-menu";
+    menu.setAttribute("role", "menu");
+    menu.hidden = true;
+    document.body.append(menu);
+    menu.addEventListener("keydown", (e) => {
+      const items = [...menu.querySelectorAll(".pu-menu__item")];
+      const i = items.indexOf(document.activeElement);
+      const to = {
+        ArrowDown: (i + 1) % items.length,
+        ArrowUp: (i - 1 + items.length) % items.length,
+        Home: 0,
+        End: items.length - 1,
+      }[e.key];
+      if (to !== undefined) {
+        e.preventDefault();
+        items[to].focus();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMenu(true);
+      } else if (e.key === "Tab") {
+        closeMenu(false);
+      }
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!menu.hidden && !menu.contains(e.target) &&
+          !(menuFor && menuFor.contains(e.target))) {
+        closeMenu(false);
+      }
+    });
+    window.addEventListener("resize", () => closeMenu(false));
+
+    document.querySelectorAll("[data-view-menu]").forEach((btn) => {
+      // One view needs no menu; the button appears with the second.
+      btn.hidden = views().length < 2;
+      btn.setAttribute("aria-haspopup", "menu");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-controls", menu.id);
+      btn.addEventListener("click", () => {
+        if (menuFor === btn) {
+          closeMenu(true);
+          return;
+        }
+        openMenu(btn, views().map((v) => ({
+          label: titleOf(v),
+          view: v.dataset.view,
+          current: v.dataset.view === current,
+        })), {align: "start"});
+      });
+    });
+    window.addEventListener("hashchange", () => showView(true));
+    showView(false);
 
     infoize(document);
     new MutationObserver((records) => {
@@ -336,6 +639,9 @@
 
   window.PanelUI = {
     latest,
+    menu: (trigger, items, opts) => openMenu(trigger, items, opts),
+    closeMenu,
+    view: () => current,
     theme: () => (isDark() ? "dark" : "light"),
     tip: showTip,
     hideTip,

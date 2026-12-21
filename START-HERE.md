@@ -174,6 +174,17 @@ to water my plants":
 
 Go with their answer. Do not pick for them here, even in simple mode.
 
+**If other tools sit beside `tool-techne`**, check none already does this
+job, from the `tool-techne` folder:
+
+```
+node scripts/overlap.mjs "<what it should do, in their words>"
+```
+
+If a tool shows up near the top, tell them which one and what it says it
+does, and ask whether to add to that tool instead. A second tool doing the
+same job is twice the upkeep.
+
 ### Step 5: Choose, and confirm
 
 Turn their answers into settings:

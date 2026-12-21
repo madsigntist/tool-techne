@@ -27,7 +27,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createJobs, detach, localOnly, panelSelf, readBody, send} from './panel-core.mjs';
+import {createJobs, detach, loadModules, localOnly, panelSelf, readBody, send} from './panel-core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'data');
@@ -46,6 +46,13 @@ const ACTIONS = {
 
 /** Actions that change something live. The body must carry confirm === record. */
 const LIVE = new Set([]);
+
+// Modules (tool.json "modules"): each adds its actions as "<module>.<name>"
+// and its view to the page. Add one with
+// node tool-techne/scripts/new-tool.mjs --module <name> --tool {{NAME}}
+const modules = await loadModules(ROOT);
+Object.assign(ACTIONS, modules.actions);
+modules.live.forEach((a) => LIVE.add(a));
 
 /**
  * @param {*} v A record folder name, which must exist under data/.
@@ -96,7 +103,7 @@ const server = http.createServer(async (req, res) => {
     if (self(req, res, u)) return;
     if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/index.html')) {
       res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'});
-      return fs.createReadStream(path.join(ROOT, 'gui', 'index.html')).pipe(res);
+      return res.end(modules.page(fs.readFileSync(path.join(ROOT, 'gui', 'index.html'), 'utf8')));
     }
     if (req.method === 'GET' && u.pathname === '/api/state') {
       return send(res, 200, {records: records(), actions: Object.keys(ACTIONS), live: [...LIVE], running: jobs.running()});
@@ -125,6 +132,7 @@ const self = panelSelf({
   server,
   logFile: path.join(ROOT, 'gui', 'panel.log'),
   running: jobs.running,
+  dirs: ['gui', 'lib', 'scripts/lib', ...modules.dirs],
 });
 
 server.listen(PORT, '127.0.0.1', () => {

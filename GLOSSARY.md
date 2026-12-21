@@ -59,6 +59,12 @@ it and when. Each tool has its own history, called a repository.
 Scripts every tool needs in exactly the same form, like the secrets check.
 They live once in `tool-techne/kit/` and are copied into each tool.
 
+## Module
+
+One job inside a toolkit: a tool that does several jobs from one panel.
+Each module has its own folder, `modules/<name>/`, with a guide, its
+scripts, and its view in the panel's view menu.
+
 ## Node.js
 
 A free program that runs JavaScript outside a web browser. tool-techne's

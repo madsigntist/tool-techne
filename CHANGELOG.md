@@ -17,6 +17,20 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
   `{"path", "by", "why"}`; one line can carry `portability-ok: <why>`;
   `portabilitySkip` leaves template folders out. `scripts/check.mjs`
   runs it, `--quick` included. `upgrade.mjs` adds it to existing tools.
+- **Check what already does it, before building.** `scripts/overlap.mjs
+  "<words>"` searches every active tool's purpose, script headers,
+  commands, guides and RUNBOOK headings, and ranks the matches. The
+  guided start and `guides/build-a-feature.md` step 1 run it.
+- **A toolkit panel switches tools from one view menu.** The `panel-ui`
+  kit module builds it from `data-view` sections and a `data-view-menu`
+  button: each view has its own address, the button shows the current
+  one, and it stays hidden with a single view. `PanelUI.menu()` opens the
+  same menu for a row's actions. The panel template starts with one view.
+- **Toolkit modules.** `new-tool.mjs --module <name> --tool <tool>` adds
+  `modules/<name>/` (a guide, a first script, and in a panel its actions
+  and view) and lists it in `tool.json` `modules`. The panel loads each
+  module's actions and view with `loadModules()` (kit `panel-core`); the
+  brief lists the modules; the check holds each to its own folder.
 - **The standard's version and kit table are checked against the code**
   (register 7.2, now a gate).
 

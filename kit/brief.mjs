@@ -15,6 +15,7 @@
  * What it prints:
  *   - ROADMAP's first section ("Start here"), cut at 40 lines
  *   - how many settled decisions there are, and where
+ *   - a toolkit's modules (tool.json "modules"), one line each
  *   - the register's index: each section with its row count and tags
  *   - every RULE, POINT or OPEN row by title: the ones that can recur
  *   - the size of both files, so growth is seen
@@ -59,8 +60,9 @@ function read(file) {
 const DOC_MAX_KB = {roadmap: 40, register: 150};
 
 /**
- * @return {{roadmap: string, register: string, budget: !Object}} The two
- *     document paths, from tool.json when it names them, and their budgets.
+ * @return {{modules: !Object, roadmap: string, register: string,
+ *     budget: !Object}} tool.json "modules", and the two document paths,
+ *     from tool.json when it names them, and their budgets.
  */
 function docPaths() {
   let m = {};
@@ -71,6 +73,7 @@ function docPaths() {
   }
   const docs = m.docs || {};
   return {
+    modules: m.modules && typeof m.modules === 'object' && !Array.isArray(m.modules) ? m.modules : {},
     roadmap: path.join(ROOT, docs.roadmap || 'ROADMAP.md'),
     register: path.join(ROOT, docs.register || 'DEFECT-REGISTER.md'),
     budget: {...DOC_MAX_KB, ...(m.docMaxKB && typeof m.docMaxKB === 'object' ? m.docMaxKB : {})},
@@ -185,7 +188,7 @@ function cut(s, n) {
   return s.length > n ? `${s.slice(0, n - 3)}...` : s;
 }
 
-const {roadmap, register, budget} = docPaths();
+const {modules, roadmap, register, budget} = docPaths();
 const out = [];
 
 const road = sections(read(roadmap));
@@ -200,6 +203,16 @@ if (!road.length) {
   if (dec) {
     const n = dec.lines.filter((l) => /^\s*-\s|^\|\s*[^-\s|]/.test(l)).length;
     out.push('', `Settled decisions: about ${n}, under "${dec.title}". Search there before proposing a change of direction.`);
+  }
+}
+
+// A toolkit's modules, one line each, so a session knows which folder a
+// job lives in before reading any of them.
+const mods = Object.entries(modules);
+if (mods.length) {
+  out.push('', `== Modules: ${mods.length} ==`);
+  for (const [name, mod] of mods) {
+    out.push(`  ${name}: ${cut(String((mod && mod.purpose) || ''), 90)} (modules/${name}/README.md)`);
   }
 }
 

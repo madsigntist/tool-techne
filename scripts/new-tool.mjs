@@ -11,6 +11,11 @@
  *       [--stack static|node|python] [--title "Human name"] [--purpose "One sentence."]
  *       [--prefix xx] [--shared] [--guard] [--node 22] [--root <folder>]
  *       [--dry-run]
+ *
+ * A module in a tool that exists (a toolkit's next tool, in its own
+ * modules/<name>/ folder, listed in tool.json "modules"):
+ *   node scripts/new-tool.mjs --module <kebab-name> --tool <tool folder>
+ *       [--title "Human name"] [--purpose "One sentence."]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,6 +46,23 @@ function opt(k) {
 function die(msg) {
   console.error(`\n  Stopped: ${msg}\n`);
   process.exit(1);
+}
+
+if (argv.includes('--module')) {
+  const {addModule} = await import('./lib/module.mjs');
+  const r = addModule({
+    name: opt('module'),
+    tool: opt('tool') && path.resolve(opt('root') || path.dirname(HERE), opt('tool')),
+    title: opt('title'),
+    purpose: opt('purpose'),
+    dry: argv.includes('--dry-run'),
+  });
+  if (r.error) die(r.error);
+  r.done.forEach((line) => console.log(`  OK    ${line}`));
+  r.todo.forEach((line) => console.log(`  TODO  ${line}`));
+  console.log(`\n  Next: write the module's steps in ${r.readme}, then run its check:\n` +
+    `  node scripts/check.mjs (in ${path.basename(r.tool)})\n`);
+  process.exit(0);
 }
 
 const name = opt('name');

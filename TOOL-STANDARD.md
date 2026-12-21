@@ -86,6 +86,7 @@ path is written down.
 | `kit` | The kit modules the tool uses (section 3). Each copy must match the kit. **Checked** |
 | `guard` | `{ "open": ["data"] }` for the edit guard; `false` when the person has decided against it; `null` while undecided, which a shared tool is warned about. **Checked** |
 | `status` | Optional. `active` (the default), `frozen` (kept as it is, no upkeep, may come back) or `archived` (done with). `--all` syncs, upgrades, checks and hooks skip frozen and archived tools so nothing writes into them; they keep their port and prefix. `--list` shows every tool. **Checked** |
+| `modules` | Optional. A toolkit's modules, `{ "<name>": { "title", "purpose" } }`, each in `modules/<name>/` (see Options, modules). **Checked** |
 | `agentsMaxLines` | Optional. A higher AGENTS.md limit than 250, with the reason in ROADMAP decisions (section 5). **Checked** |
 | `docMaxKB` | Optional. `{ "roadmap": n, "register": n }`: higher size budgets than 40 and 150 KB, with the reason in ROADMAP decisions (section 5). **Checked** |
 
@@ -110,7 +111,7 @@ replaces it.
 | `tool-guard` | `scripts/hooks/tool-guard.mjs` | the edit guard | |
 | `panel-core` | `gui/panel-core.mjs` | the panel's localhost check, job runner, detach, and the old-code check with Restart panel | |
 | `panel-feedback` | `gui/feedback.js` | the page's toasts, inline notifications and old-code banner, from the panel's own tokens | in new panels |
-| `panel-ui` | `gui/panel-ui.js` | the theme switch (`data-theme-switch`), tooltips (`data-tooltip`) that cannot widen the page, and `PanelUI.latest()`, which drops an answer to a question since replaced | in new panels |
+| `panel-ui` | `gui/panel-ui.js` | the theme switch (`data-theme-switch`), tooltips (`data-tooltip`) that cannot widen the page, the view menu (`data-view-menu`, `data-view`), `PanelUI.menu()` for a row's actions, and `PanelUI.latest()`, which drops an answer to a question since replaced | in new panels |
 | `panel-tokens` | `gui/tokens.css` | every color, spacing, size and type token a panel and the kit's page files use, light and dark from one value each | in new panels |
 | `check-panel` | `scripts/check-panel.mjs` | the UI standard's checklist in a browser: sideways scroll at 9 widths in light and dark, script errors, one primary, groups over three, text cut short; `scripts/check.mjs` runs it. Pages to load go in `tool.json` `panelCheck` | in new panels |
 | `release` | `scripts/release.mjs` | a ZIP of the tool, verified to work on its own, and publishing it | in new tools |
@@ -315,6 +316,13 @@ Anything that can run without judgment is a script, and costs no AI tokens.
 The AI is for reading, deciding and writing. RUNBOOK labels each step with
 which one it is.
 
+**Before a new tool or feature, check what already does it**:
+`node tool-techne/scripts/overlap.mjs "<words>"` searches every active
+tool's purpose, script headers, commands, guides and RUNBOOK headings.
+Memory of what each tool does goes stale as tools grow. The guided start
+and `guides/build-a-feature.md` step 1 run it. Not checked: whether
+someone ran it is not something a file can show.
+
 ## Profiles
 
 A tool picks one. The core above still applies.
@@ -346,6 +354,12 @@ Stack `node`.
   One primary button per screen; live actions are danger buttons with a
   typed confirmation. A workspace that keeps a fuller UI standard lists it
   in the tool's `vendored`.
+- **A panel that grows into a toolkit switches tools from one view menu**
+  at the left of its header, never a row of header tabs: tabs run out of
+  width as tools are added, and read as one form's sections. Each view's
+  root carries `data-view` and `data-view-title`; the `panel-ui` kit
+  module builds the menu, gives each view its own address (`#name`), and
+  hides the button while there is one view. The template starts with one.
 
 ### cli: commands you type
 
@@ -398,6 +412,34 @@ both, and every copy of the tool drifts.
 - Claude Code only: it is built on hooks.
 
 Recommended for a `shared` tool. **Checked (warning).**
+
+### modules: a toolkit's tools
+
+A tool that grows into a toolkit (one panel, several jobs) keeps each job
+as a module, so one can be added, read or removed by its folder:
+
+```
+modules/<name>/
+  README.md     the module's guide: what it does, its steps for any AI
+  scripts/      its scripts
+  actions.mjs   its panel buttons: ACTIONS and LIVE, loaded as "<name>.<action>"
+  view.html     its view, one data-view section, listed in the view menu
+```
+
+`node tool-techne/scripts/new-tool.mjs --module <name> --tool <tool>`
+writes it from `skeleton/module/` (and `skeleton/module-panel/` in a panel)
+and lists it in `tool.json` `modules` as `{"title", "purpose"}`. The
+panel's `loadModules()` (kit `panel-core`) adds its actions and puts its
+view where `gui/index.html` says `<!-- MODULE VIEWS -->`, so neither the
+server nor the page is edited for it. The brief lists the modules, one
+line each, and `overlap.mjs` searches them.
+
+- Each listed module has its folder and `README.md`. **Checked.**
+- A module with a view needs the page's `<!-- MODULE VIEWS -->`. **Checked.**
+- **A module never reaches into another module's folder.** What two need
+  goes in the tool's `scripts/lib/`, so either can be removed. **Checked.**
+- A `modules/` folder with a `README.md` that `tool.json` does not list.
+  **Checked (warning).**
 
 ### commands: slash commands
 

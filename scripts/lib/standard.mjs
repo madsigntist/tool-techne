@@ -575,6 +575,48 @@ export function checkTool(dir, ctx = {ports: new Map()}) {
     }
   }
 
+  // Modules: each listed one has its folder and guide, a view has a place
+  // in the page, and none reaches into another's folder.
+  if (m.modules !== undefined) {
+    if (!m.modules || typeof m.modules !== 'object' || Array.isArray(m.modules)) {
+      fails.push('tool.json: "modules" must be an object of name: {"title", "purpose"}');
+    } else {
+      const names = Object.keys(m.modules);
+      const page = readText(path.join(dir, 'gui', 'index.html'));
+      for (const name of names) {
+        const mod = m.modules[name];
+        const mdir = path.join(dir, 'modules', name);
+        if (!/^[a-z][a-z0-9-]{0,62}$/.test(name)) fails.push(`modules: "${name}" must be lowercase letters, digits and hyphens`);
+        if (!mod || typeof mod.purpose !== 'string' || !mod.purpose.trim()) fails.push(`modules.${name}: "purpose" is missing`);
+        if (!fs.existsSync(path.join(mdir, 'README.md'))) fails.push(`modules.${name}: modules/${name}/README.md is missing`);
+        if (fs.existsSync(path.join(mdir, 'view.html')) && !page.includes('<!-- MODULE VIEWS -->')) {
+          fails.push(`modules.${name} has a view, and gui/index.html has no <!-- MODULE VIEWS --> to put it in`);
+        }
+        const others = names.filter((n) => n !== name).map((n) => n.replace(/[-]/g, '\\-'));
+        if (!others.length || !fs.existsSync(mdir)) continue;
+        const reach = new RegExp(`(['"\`])[^'"\`]*(?:modules/|\\.\\./)(?:${others.join('|')})/`);
+        const code = (d) => fs.readdirSync(d, {withFileTypes: true}).flatMap((e) => {
+          const p = path.join(d, e.name);
+          if (e.isDirectory()) return e.name === 'node_modules' ? [] : code(p);
+          return /\.(mjs|cjs|js|ts|py)$/.test(e.name) ? [p] : [];
+        });
+        for (const f of code(mdir)) {
+          if (readText(f).split('\n').some((l) => reach.test(l))) {
+            fails.push(`modules.${name}: ${path.relative(dir, f).split(path.sep).join('/')} reaches into another module; move what both need to scripts/lib/`);
+          }
+        }
+      }
+      const mroot = path.join(dir, 'modules');
+      if (fs.existsSync(mroot)) {
+        for (const e of fs.readdirSync(mroot, {withFileTypes: true})) {
+          if (e.isDirectory() && !names.includes(e.name) && fs.existsSync(path.join(mroot, e.name, 'README.md'))) {
+            warns.push(`modules/${e.name} is not in tool.json "modules"`);
+          }
+        }
+      }
+    }
+  }
+
   // Guard.
   if (m.guard) {
     if (!fs.existsSync(path.join(dir, 'scripts', 'hooks', 'tool-guard.mjs'))) fails.push('guard is set but scripts/hooks/tool-guard.mjs is missing');
