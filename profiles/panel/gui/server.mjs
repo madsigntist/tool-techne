@@ -50,7 +50,8 @@ const LIVE = new Set([]);
 // Modules (tool.json "modules"): each adds its actions as "<module>.<name>"
 // and its view to the page. Add one with
 // node tool-techne/scripts/new-tool.mjs --module <name> --tool {{NAME}}
-const modules = await loadModules(ROOT);
+const jobs = createJobs(ROOT);
+const modules = await loadModules(ROOT, {running: jobs.running});
 Object.assign(ACTIONS, modules.actions);
 modules.live.forEach((a) => LIVE.add(a));
 
@@ -64,7 +65,6 @@ function record(v) {
   return v;
 }
 
-const jobs = createJobs(ROOT);
 
 /**
  * Runs an action, streaming its output into the HTTP response.

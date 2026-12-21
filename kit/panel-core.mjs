@@ -315,14 +315,17 @@ const VIEWS_MARK = '<!-- MODULE VIEWS -->';
  * served at /modules/<name>/view.js and loaded at the end of the page,
  * after the page's own script, so it can use what that script shares
  * (window.PanelPage in the template). Its routes.mjs, if any, exports
- * handle(req, res, u), which answers the module's own requests and
- * returns true, or returns false (sync or as a promise) to pass.
+ * handle(req, res, u, ctx), which answers the module's own requests and
+ * returns true, or returns false (sync or as a promise) to pass. ctx is
+ * what the server passed to loadModules, such as {running}.
  *
  * Why here: every toolkit panel needs the same wiring, and a module is
  * meant to be added or removed by its folder and one tool.json entry,
  * without editing the server or the page.
  *
  * @param {string} root The tool folder.
+ * @param {!Object=} ctx Handed to each module's handle(), e.g.
+ *     {running: jobs.running} so a route can refuse while a job runs.
  * @return {!Promise<{actions: !Object<string, function(!Object):
  *     !Array<string>>, live: !Array<string>, dirs: !Array<string>,
  *     page: function(string): string, route: function(!Object, !Object,
@@ -333,7 +336,7 @@ const VIEWS_MARK = '<!-- MODULE VIEWS -->';
  * @throws {Error} When a listed module's folder is missing, or its
  *     actions.mjs exports something that is not a function.
  */
-export async function loadModules(root) {
+export async function loadModules(root, ctx = {}) {
   let names = [];
   try {
     const m = JSON.parse(fs.readFileSync(path.join(root, 'tool.json'), 'utf8').replace(/^\uFEFF/, ''));
@@ -385,7 +388,7 @@ export async function loadModules(root) {
         return true;
       }
       for (const handle of handlers) {
-        if (await handle(req, res, u)) return true;
+        if (await handle(req, res, u, ctx)) return true;
       }
       return false;
     },
