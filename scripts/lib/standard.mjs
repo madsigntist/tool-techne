@@ -198,16 +198,38 @@ export function readManifest(dir) {
   }
 }
 
+/** A tool's state. Frozen and archived tools are left out of --all work. */
+export const STATUSES = ['active', 'frozen', 'archived'];
+
 /**
- * Every immediate subfolder of root that has a tool.json.
+ * A tool's status from its tool.json: "active" when unset or unreadable.
+ * @param {string} dir A tool folder.
+ * @return {string} active, frozen or archived.
+ */
+export function statusOf(dir) {
+  try {
+    const m = JSON.parse(fs.readFileSync(path.join(dir, 'tool.json'), 'utf8').replace(/^\uFEFF/, ''));
+    return STATUSES.includes(m.status) ? m.status : 'active';
+  } catch {
+    return 'active';
+  }
+}
+
+/**
+ * Every immediate subfolder of root that has a tool.json. Frozen and
+ * archived tools are left out unless asked for, so syncs, upgrades and
+ * hooks never write into a tool nobody is working on.
  * @param {string} root The folder that holds the tools.
+ * @param {{resting: (boolean|undefined)}=} opts resting: include frozen
+ *     and archived tools too.
  * @return {!Array<string>} Absolute tool folders, sorted.
  */
-export function discover(root) {
+export function discover(root, {resting = false} = {}) {
   return fs
     .readdirSync(root, {withFileTypes: true})
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(root, d.name, 'tool.json')))
     .map((d) => path.join(root, d.name))
+    .filter((d) => resting || statusOf(d) === 'active')
     .sort();
 }
 
@@ -278,6 +300,7 @@ export function checkTool(dir, ctx = {ports: new Map()}) {
     warns.push(`meets standard ${m.standard}; the current one is ${STANDARD}: run node tool-techne/scripts/upgrade.mjs ${folder}`);
   }
   if (m.name && m.name !== folder) warns.push(`tool.json name "${m.name}" differs from the folder "${folder}"`);
+  if (m.status !== undefined && !STATUSES.includes(m.status)) fails.push(`tool.json: status must be one of ${STATUSES.join(', ')}`);
   if (m.profile && !PROFILES[m.profile]) fails.push(`tool.json: profile must be one of ${Object.keys(PROFILES).join(', ')}`);
   if (m.stack && !STACKS[m.stack]) {
     fails.push(`tool.json: stack must be one of ${Object.keys(STACKS).join(', ')}`);

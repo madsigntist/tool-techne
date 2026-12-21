@@ -104,7 +104,7 @@ if (spawnSync('git', ['--version']).status !== 0) {
   die('git is not installed. Get it from https://git-scm.com/downloads, open a new terminal, and run this again.');
 }
 
-const siblings = discover(root).map((d) => {
+const siblings = discover(root, {resting: true}).map((d) => {
   try {
     return readManifest(d) || {};
   } catch {

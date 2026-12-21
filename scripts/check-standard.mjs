@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {checkAll, checkTool, discover, docStats, readManifest} from './lib/standard.mjs';
+import {checkAll, checkTool, discover, docStats, readManifest, statusOf} from './lib/standard.mjs';
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -38,20 +38,20 @@ function hookExit(msg) {
 }
 
 if (flag('--list')) {
-  const rows = discover(ROOT).map((d) => {
+  const rows = discover(ROOT, {resting: true}).map((d) => {
     try {
       const m = readManifest(d);
       const s = docStats(d, m);
-      return [m.name, m.profile, m.stack ?? '-', m.port ?? '-', m.shared ? 'yes' : 'no', m.standard, m.commands?.prefix ?? '-',
+      return [m.name, statusOf(d), m.profile, m.stack ?? '-', m.port ?? '-', m.shared ? 'yes' : 'no', m.standard, m.commands?.prefix ?? '-',
         s.agentsLines, s.roadmapKB, s.decisionsKB, s.ticked, s.registerKB];
     } catch {
-      return [path.basename(d), 'INVALID tool.json', '', '', '', '', '', '', '', '', '', ''];
+      return [path.basename(d), statusOf(d), 'INVALID tool.json', '', '', '', '', '', '', '', '', '', ''];
     }
   });
   // Sizes of what a session is pointed at first: AGENTS.md lines, ROADMAP
   // KB without its Decisions (which have no budget), Decisions KB, ROADMAP's
   // ticked boxes (finished work kept) and register KB.
-  const head = ['tool', 'profile', 'stack', 'port', 'shared', 'std', 'prefix', 'agents', 'roadmap KB', 'decisions KB', 'ticked', 'register KB'];
+  const head = ['tool', 'status', 'profile', 'stack', 'port', 'shared', 'std', 'prefix', 'agents', 'roadmap KB', 'decisions KB', 'ticked', 'register KB'];
   const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i]).length)));
   const line = (r) => r.map((c, i) => String(c).padEnd(w[i])).join('  ');
   console.log(`\n  ${line(head)}\n  ${w.map((n) => '-'.repeat(n)).join('  ')}`);

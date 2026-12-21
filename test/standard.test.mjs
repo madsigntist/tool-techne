@@ -8,7 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {checkAll, checkTool, nextPort} from '../scripts/lib/standard.mjs';
+import {checkAll, checkTool, discover, nextPort} from '../scripts/lib/standard.mjs';
 import {extractZip} from '../scripts/lib/zip.mjs';
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -184,6 +184,27 @@ test('ports: the next tool takes the next free one, and a clash fails', () => {
   m.port = 4900;
   fs.writeFileSync(path.join(b.dir, 'tool.json'), JSON.stringify(m));
   assert.ok(checkAll(root).some((r) => hasFail(r, /port 4900 is also claimed/)));
+});
+
+test('status: frozen and archived tools are left out of --all work, keep their port, and a bad value fails', () => {
+  const root = parentFolder();
+  const a = scaffold(root, ['--name', 'tool-a', '--profile', 'panel', '--node', '18']);
+  const setStatus = (dir, status) => {
+    const m = JSON.parse(fs.readFileSync(path.join(dir, 'tool.json'), 'utf8'));
+    m.status = status;
+    fs.writeFileSync(path.join(dir, 'tool.json'), JSON.stringify(m));
+  };
+  setStatus(a.dir, 'frozen');
+  assert.deepEqual(discover(root), []);
+  assert.deepEqual(discover(root, {resting: true}), [a.dir]);
+  const b = scaffold(root, ['--name', 'tool-b', '--profile', 'panel', '--prefix', 'tb2', '--node', '18']);
+  assert.equal(checkTool(b.dir).manifest.port, 5100, b.out);
+  setStatus(a.dir, 'archived');
+  assert.deepEqual(discover(root), [b.dir]);
+  setStatus(b.dir, 'retired');
+  assert.ok(hasFail(checkTool(b.dir), /status must be one of/));
+  setStatus(b.dir, 'active');
+  assert.ok(!hasFail(checkTool(b.dir), /status/));
 });
 
 test('ports: each tool with a port owns a hundred, skipping round thousands, and nothing else may sit in it', () => {

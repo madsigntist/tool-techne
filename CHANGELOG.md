@@ -5,6 +5,11 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **A tool can be frozen or archived.** `tool.json` `status`: `active`
+  (the default), `frozen` or `archived`. Syncs, upgrades, checks and
+  hooks run with `--all` skip frozen and archived tools; `--list` shows
+  every tool with its status. A tool coming back is set to `active`.
+
 ## 1.4.0
 
 - **Packages stay current, and every update is tested (standard 9b).**
