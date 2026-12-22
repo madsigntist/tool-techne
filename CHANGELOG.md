@@ -3,7 +3,7 @@
 What changed in each release, for people using tool-techne. Defects and
 their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
-## Unreleased
+## 1.5.0
 
 - **A tool can be frozen or archived.** `tool.json` `status`: `active`
   (the default), `frozen` or `archived`. Syncs, upgrades, checks and

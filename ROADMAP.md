@@ -2,14 +2,13 @@
 
 ## Start here (next session)
 
-Unreleased since v1.4.0: standard 3 (the `lint-portability` kit module,
-`reads` with `by` and `why`), `scripts/overlap.mjs`, the view menu in
-`panel-ui`, and toolkit modules (`new-tool.mjs --module`, `loadModules`).
-Next: release them as 1.5.0. Still open from 1.4.0: copy `dependabot.yml`
-and `check.yml` into the existing tools (a tool whose tests need a local
-database or `.env` trims `check.yml`'s last step), and testing the
-walkthrough on assistants other than Claude, which needs a person with
-those accounts.
+v1.5.0 released: standard 3 (the `lint-portability` kit module, `reads`
+with `by` and `why`), `scripts/overlap.mjs`, the view menu in `panel-ui`,
+and toolkit modules (`new-tool.mjs --module`, `loadModules`). Still open:
+copy `dependabot.yml` and `check.yml` into the existing tools (a tool whose
+tests need a local database or `.env` trims `check.yml`'s last step), and
+testing the walkthrough on assistants other than Claude, which needs a
+person with those accounts.
 
 ## Decisions (settled, do not reopen)
 
