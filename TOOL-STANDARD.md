@@ -136,6 +136,23 @@ needs on purpose is declared in `reads` with `by` and `why`; a single line
 the rule should not apply to carries a `portability-ok: <why>` comment.
 **Checked** from standard 3.
 
+### 4a. Writing to an outside platform waits on a decided destination
+
+A tool that writes to a platform outside its folder (a media library, a
+CMS, a shared drive, any service reached through an MCP server or an API)
+does not build that write until two things are in ROADMAP Decisions:
+
+- **Where each output goes** on that platform: the folder structure, the
+  naming, and who owns those folders.
+- **Who approved** the tool writing there.
+
+Until then the destination is an open question and the tool stops at
+local output. A guessed destination puts files in the wrong place in a
+library other people use, where moving them back is by hand and sometimes
+not allowed. Reading from a platform needs no such decision. Not checked:
+a check cannot see what a tool sends to an outside service. It is
+judgment, and the starter rules in AGENTS.md say it.
+
 ### 5. Documents: one job per file
 
 | File | Reader | Holds | Never holds |

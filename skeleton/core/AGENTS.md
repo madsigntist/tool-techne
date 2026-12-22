@@ -52,6 +52,11 @@ and only the part you need.
 - **Write only inside this folder.** Read outside it only through the paths
   in `tool.json` `reads`. One exception: a feature's plan file, kept where
   the person says (guides/plan-a-long-feature.md).
+- **Nothing goes to an outside platform until its destination is
+  decided.** A media library, CMS, shared drive, or any service reached
+  through an MCP server or API: where each output goes (folders, naming)
+  and who approved writing there are in ROADMAP Decisions first. Until
+  then the tool stops at local output (TOOL-STANDARD 4a).
 - **No passwords or keys in files git keeps.** They go in `.env`, which is
   never committed. `scripts/check-secrets.mjs` fails the check if one gets
   through.

@@ -3,6 +3,15 @@
 What changed in each release, for people using tool-techne. Defects and
 their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
+## Unreleased
+
+- **Writing to an outside platform waits on a decided destination**
+  (TOOL-STANDARD 4a). A media library, CMS, shared drive or any service
+  reached through an MCP server or API: the folder structure, naming and
+  the approval go in ROADMAP Decisions before the write is built. New
+  tools get the rule in their starter AGENTS.md. A written rule, not a
+  check: nothing can see what a tool sends to a service.
+
 ## 1.5.0
 
 - **A tool can be frozen or archived.** `tool.json` `status`: `active`
