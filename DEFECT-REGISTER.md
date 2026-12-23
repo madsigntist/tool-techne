@@ -64,6 +64,7 @@ of. The code they fixed came with it.
 | 2.7 | Two retired tools and a paused one kept getting commits: every kit and vendor sync, and the session hooks, wrote into them as if they were in use | A tool had no way to say it was finished or paused, so `--all` meant every folder with a tool.json | `tool.json` `status` (`active`, `frozen`, `archived`). `discover()` leaves frozen and archived tools out of every `--all` (sync, upgrade, check, register hook); `--list` shows them with their status, and the scaffolder still counts their ports and prefixes. A bad value fails the check. Positive-controlled in `test/standard.test.mjs`: with the filter removed the test fails | GATE | eye | no |
 | 2.8 | A panel started before its code was reorganized showed an empty page, no views and no old-code banner, so the person could not tell it was old or restart it from the page | `panelSelf()` listed its watched folders once at start, and a folder moved away afterward (a tool's `lib/` moved into a module) made `/api/code` throw on every poll. The page treated any error answer as "nothing changed" and stayed silent, and Restart panel existed only inside that banner | `/api/code` never throws: a watched folder that is gone is listed as changed ("lib/ (moved or removed)"), and any other failure is reported as changed too. The page shows the banner when the check answers with an error. Restart panel also lives in a new panel menu (`data-pu-panel-menu` in `panel-ui`: theme, Restart panel, Shut down), and `check-panel` fails a page without one. Positive-controlled: the old `panel-core` fails the restart test with HTTP 400; the panel-check control fails a page with the menu removed | GATE | eye | no |
 | 2.9 | A toolkit panel kept running a module's old code after that module's `lib/` changed, and reported nothing changed; an edited module view also needed a restart nobody was told about | `loadModules()` gave the code check only `modules/<name>/`, and the check reads one level, so `lib/`, which the module's `routes.mjs` imports, was never watched. `view.html` was read once at start and built into the page | `loadModules()` also lists `modules/<name>/lib`, and reads each `view.html` on every page load, as `gui/index.html` already was, so a view edit needs no restart. The modules test checks both. Positive-controlled: the old `dirs` fails it, and so does the old one-time view read on its own | GATE | self-review | no |
+| 2.10 | The shared-file sync committed into a tool's feature branch while another session was working on it | `vendor.mjs sync --commit` checked for local edits to the copy but never which branch was checked out | A tool off `main` or `master` waits: nothing copied, nothing committed, silent in hook mode. Positive-controlled in `test/standard.test.mjs` | GATE | reviewer | no |
 
 ## 3. Downloads
 
@@ -131,6 +132,6 @@ Every row marked **Again?** = yes, and what that says about its tag.
 
 | | |
 | --- | --- |
-| Defects recorded | 33 |
-| Fixed by a gate or a generator | 28 |
+| Defects recorded | 34 |
+| Fixed by a gate or a generator | 29 |
 | Defect classes that recurred | 1 |

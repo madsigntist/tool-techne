@@ -9,7 +9,10 @@
  * A copy marked "forked": true is a deliberate difference and is never
  * touched. A copy whose source is not on this computer is skipped: that is
  * normal in a handed-over copy. A copy with uncommitted edits of its own is
- * left alone and reported, never overwritten.
+ * left alone and reported, never overwritten. With --commit, a tool on any
+ * branch but main (or master) waits: the commit would land in the middle of
+ * someone's feature work, maybe in another session. The next sync after the
+ * branch is merged picks it up.
  *
  * Usage (from the folder that holds your tools):
  *   node tool-techne/scripts/vendor.mjs status            which copies differ
@@ -69,6 +72,10 @@ for (const dir of tools) {
   const git = (...a) => spawnSync('git', a, {cwd: dir, encoding: 'utf8'});
   const isRepo = fs.existsSync(path.join(dir, '.git'));
   const changedHere = [];
+  // Not reported in hook mode: a branch can last days, and the standard
+  // check already warns that the copy differs.
+  const branch = COMMIT && isRepo ? git('symbolic-ref', '--short', '-q', 'HEAD').stdout.trim() : 'main';
+  const waits = !['main', 'master'].includes(branch);
   say(`\n  ${name}`);
   for (const v of entries) {
     const from = path.resolve(dir, v.from);
@@ -88,6 +95,10 @@ for (const dir of tools) {
     if (cmd === 'status') {
       drift += 1;
       say(`    differs ${v.path}  (source ${v.from} changed: run vendor.mjs sync ${name})`);
+      continue;
+    }
+    if (waits) {
+      say(`    waits  ${v.path}  (${name} is on ${branch || 'no branch'}: sync again once it is back on main)`);
       continue;
     }
     // A copy someone edited in place is theirs to sort out, not ours to erase.

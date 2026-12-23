@@ -5,6 +5,9 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **`vendor.mjs sync --commit` waits for `main`.** A tool on a feature
+  branch is not synced or committed to until the branch is merged, so a
+  hook never adds a commit to work in progress.
 - **Writing to an outside platform waits on a decided destination**
   (TOOL-STANDARD 4a). A media library, CMS, shared drive or any service
   reached through an MCP server or API: the folder structure, naming and

@@ -803,6 +803,19 @@ test('vendor: a copied file follows its source, and a source that is not here is
   assert.match(git('status', '--porcelain').stdout, /^ M README\.md$/m, 'work in progress left uncommitted');
   assert.equal(vEnv('sync', '--all', '--commit', '--hook').stdout, '', 'silent when nothing changed');
 
+  // On a feature branch nothing is copied or committed until it is merged.
+  const main = git('symbolic-ref', '--short', 'HEAD').stdout.trim();
+  assert.ok(['main', 'master'].includes(main));
+  git('checkout', '-q', '-b', 'feat/x');
+  fs.writeFileSync(path.join(root, 'standards', 'build.md'), '# Build standards\n\nv3b\n');
+  const before = git('rev-parse', 'HEAD').stdout;
+  assert.equal(vEnv('sync', '--all', '--commit', '--hook').stdout, '', 'a branch waits without a message');
+  assert.match(vEnv('sync', '--all', '--commit').stdout, /waits {2}reference\/build-standards\.md {2}\(uses-standards is on feat\/x/);
+  assert.equal(git('rev-parse', 'HEAD').stdout, before);
+  assert.match(fs.readFileSync(path.join(t.dir, 'reference', 'build-standards.md'), 'utf8'), /v3\n/);
+  git('checkout', '-q', main);
+  assert.match(vEnv('sync', '--all', '--commit', '--hook').stdout, /committed them/, 'back on main it syncs');
+
   // A copy edited in place is held, never overwritten.
   fs.writeFileSync(path.join(t.dir, 'reference', 'build-standards.md'), 'my own edit\n');
   fs.writeFileSync(path.join(root, 'standards', 'build.md'), '# Build standards\n\nv4\n');
