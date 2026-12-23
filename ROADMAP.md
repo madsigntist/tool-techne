@@ -126,3 +126,8 @@ person with those accounts.
 - The guard and the setup hook are Claude Code only. The pre-commit hook
   covers secrets for every assistant.
 - The pointer files' effect in Gemini CLI and Copilot is not yet verified.
+- `panel-feedback`: `notify(where)` returns quietly when nothing at or
+  around `where` has `data-notice-host`, so a panel that marks an element
+  inside its form shows no result at all. Found 2026-12-23 in a panel with
+  six such dialogs. Log an error instead, or have `check-panel` fail a
+  form without the mark.
