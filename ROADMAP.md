@@ -116,6 +116,10 @@ person with those accounts.
 
 ## Known gaps
 
+- **On Windows a job the person stops reads as an error, not as stopped**
+  (`panel-core` `createJobs`): `taskkill` ends it with exit 1, and only a
+  null exit code is reported as `stopped`. Every panel is affected. Found
+  2026-12-23. [Remember that `stop()` was called, and report that.]
 - The `app` profile has no scaffold beyond empty `core/`, `modules/` and
   `deploy/`.
 - The guard and the setup hook are Claude Code only. The pre-commit hook
