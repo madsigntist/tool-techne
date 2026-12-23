@@ -1059,6 +1059,14 @@ test('modules: --module adds one the panel loads, the brief lists and the check 
   const page = mods.page(fs.readFileSync(path.join(t.dir, 'gui', 'index.html'), 'utf8'));
   assert.match(page, /data-pu-view="photo-picker" data-pu-view-title="Photo Picker"/);
   assert.match(page, /data-action="photo-picker\.status"/);
+  // Register 2.9: the code check watches the module's lib/, which its
+  // routes import, and a view edited after start shows on the next load.
+  assert.deepEqual(mods.dirs, ['modules/photo-picker', 'modules/photo-picker/lib']);
+  const viewFile = path.join(t.dir, 'modules', 'photo-picker', 'view.html');
+  const viewWas = fs.readFileSync(viewFile, 'utf8');
+  fs.writeFileSync(viewFile, `${viewWas}<p id="edited-after-start"></p>\n`);
+  assert.match(mods.page(fs.readFileSync(path.join(t.dir, 'gui', 'index.html'), 'utf8')), /edited-after-start/);
+  fs.writeFileSync(viewFile, viewWas);
 
   // A module's own script and routes: the page loads view.js after its
   // own script, and the panel answers the module's requests.

@@ -10,7 +10,12 @@ The panel is `gui/server.mjs` in `{{NAME}}/`, on http://localhost:{{PORT}}
 ## Start
 
 1. Check whether it is already up: request http://localhost:{{PORT}}/api/state.
-   If it answers, say so and give the address. Do not start a second one.
+   If it answers, also request http://localhost:{{PORT}}/api/code. When that
+   lists changed files, or answers with an error, the panel is running old
+   code: POST http://localhost:{{PORT}}/api/restart (refused with 409 while a
+   job runs: then say so and stop), wait until /api/code answers with an
+   empty list, and say it was restarted. Otherwise say it is up and give
+   the address. Never start a second one.
 2. Otherwise run `node gui/server.mjs --detach` in `{{NAME}}/`, as an
    ordinary call, NOT `run_in_background`: it relaunches the panel as its
    own process and returns at once. Claude Code kills a background command
@@ -18,11 +23,11 @@ The panel is `gui/server.mjs` in `{{NAME}}/`, on http://localhost:{{PORT}}
 3. Confirm it answers, then give the address. If it does not, read
    `gui/panel.log` and show the error.
 
-The panel runs until Shut down, even after Claude Code closes.
+The panel runs until it is shut down, even after Claude Code closes.
 
 ## Stop
 
-Press **Shut down** in the panel, or POST to
-http://localhost:{{PORT}}/api/shutdown.
+Open the **Panel** menu at the top right of the panel and choose **Shut
+down**, or POST to http://localhost:{{PORT}}/api/shutdown.
 
 Do not modify any files.

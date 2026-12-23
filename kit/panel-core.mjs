@@ -365,7 +365,10 @@ export async function loadModules(root, ctx = {}) {
   for (const name of names) {
     const dir = path.join(root, 'modules', name);
     if (!fs.existsSync(dir)) throw new Error(`tool.json lists module ${name}, and modules/${name}/ is missing`);
-    dirs.push(`modules/${name}`);
+    // Its own folder and lib/, which routes.mjs imports: a change to
+    // either is code the running panel does not have (register 2.9).
+    // scripts/ run as fresh processes, so they need no restart.
+    dirs.push(`modules/${name}`, `modules/${name}/lib`);
     const file = path.join(dir, 'actions.mjs');
     if (fs.existsSync(file)) {
       const mod = await import(pathToFileURL(file).href);
@@ -376,7 +379,7 @@ export async function loadModules(root, ctx = {}) {
       for (const k of mod.LIVE || []) live.push(`${name}.${k}`);
     }
     const view = path.join(dir, 'view.html');
-    if (fs.existsSync(view)) views.push(fs.readFileSync(view, 'utf8'));
+    if (fs.existsSync(view)) views.push(view);
     if (fs.existsSync(path.join(dir, 'view.js'))) scripts.push(name);
     const routes = path.join(dir, 'routes.mjs');
     if (fs.existsSync(routes)) {
@@ -390,7 +393,9 @@ export async function loadModules(root, ctx = {}) {
     live,
     dirs,
     page: (html) => html
-        .replace(VIEWS_MARK, views.join('\n'))
+        // Read on each page load, like gui/index.html, so a view edit
+        // shows on reload with no restart.
+        .replace(VIEWS_MARK, () => views.map((v) => fs.readFileSync(v, 'utf8')).join('\n'))
         .replace(/<\/body>/i, (end) => `${scripts.map((n) => `<script src="/modules/${n}/view.js"></script>\n`).join('')}${end}`),
     route: async (req, res, u) => {
       const js = /^\/modules\/([a-z][a-z0-9-]{0,62})\/view\.js$/.exec(u.pathname);
