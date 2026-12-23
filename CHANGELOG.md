@@ -5,6 +5,11 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **A panel's command opens it in the browser.** `/<prefix>-panel` opens
+  the default browser whether the panel was already up or just started.
+  The check fails an active panel tool whose command is missing or does
+  not open it. An existing panel copies step 4 from
+  `profiles/panel/commands/`.
 - **`vendor.mjs sync --commit` waits for `main`.** A tool on a feature
   branch is not synced or committed to until the branch is merged, so a
   hook never adds a commit to work in progress.

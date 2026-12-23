@@ -503,6 +503,17 @@ export function checkTool(dir, ctx = {ports: new Map()}) {
     }
   }
 
+  // A panel has a command that starts it and opens it in the browser. A
+  // frozen or archived tool is left as it is.
+  if (m.profile === 'panel' && statusOf(dir) === 'active') {
+    const file = `${(cmd && cmd.prefix) || '<prefix>'}-panel.md`;
+    const text = cmd && cmd.prefix ? readText(path.join(dir, 'commands', file)) : '';
+    if (!text) fails.push(`a panel needs commands/${file}, the command that starts it and opens it in the browser`);
+    else if (!text.includes(`Start-Process http://localhost:${m.port}`)) {
+      fails.push(`commands/${file} does not open the panel in the browser: copy step 4 from tool-techne/profiles/panel/commands/, with port ${m.port}`);
+    }
+  }
+
   // Vendored copies and outside reads.
   for (const v of m.vendored || []) {
     if (!v.path || !v.from) {

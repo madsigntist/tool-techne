@@ -377,6 +377,11 @@ Stack `node`.
   root carries `data-pu-view` and `data-pu-view-title`; the `panel-ui` kit
   module builds the menu, gives each view its own address (`#name`), and
   hides the button while there is one view. The template starts with one.
+- **Every panel has a `<prefix>-panel` command, and it opens the panel in
+  the default browser**, whether the panel was already up or just started.
+  The scaffold writes it. The check looks for the file and its
+  `Start-Process http://localhost:<port>` line; it cannot see a browser
+  open. **Checked.**
 
 ### cli: commands you type
 

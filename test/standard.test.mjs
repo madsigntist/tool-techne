@@ -110,6 +110,15 @@ test('a node panel tool meets the standard and passes its own check, inside a pa
   const plan = spawnSync('git', ['check-ignore', '-q', 'feature-work/demo-panel/plan.md'], {cwd: root, env: ENV});
   assert.equal(plan.status, 1, 'feature-work/demo-panel/ must not be ignored');
   assert.ok(fs.existsSync(path.join(t.dir, '.claude', 'commands', 'dp-panel.md')), 'command installed in the tool');
+  // The panel command must exist and open the browser (register 2.11).
+  const command = path.join(t.dir, 'commands', 'dp-panel.md');
+  const commandText = fs.readFileSync(command, 'utf8');
+  fs.writeFileSync(command, commandText.replace('Start-Process http://localhost:4900', ''));
+  assert.ok(hasFail(checkTool(t.dir), /dp-panel\.md does not open the panel in the browser/));
+  fs.rmSync(command);
+  assert.ok(hasFail(checkTool(t.dir), /a panel needs commands\/dp-panel\.md/));
+  fs.writeFileSync(command, commandText);
+  assert.deepEqual(checkTool(t.dir).fails, []);
   const check = spawnSync('npm run check', {cwd: t.dir, encoding: 'utf8', env: ENV, shell: true});
   assert.equal(check.status, 0, check.stdout + check.stderr);
 
@@ -235,6 +244,12 @@ test('ports: each tool with a port owns a hundred, skipping round thousands, and
   // A tool alone in a lower hundred (a shipped 4870) keeps it.
   m.port = 4870;
   fs.writeFileSync(path.join(p.dir, 'tool.json'), JSON.stringify(m));
+  // Its command follows the port, or the check says so.
+  assert.ok(checkAll(root).some((r) => hasFail(r, /sp-panel\.md does not open the panel in the browser/)));
+  for (const d of ['commands', path.join('.claude', 'commands')]) {
+    const file = path.join(p.dir, d, 'sp-panel.md');
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replaceAll('5200', '4870'));
+  }
   assert.deepEqual(checkAll(root).flatMap((r) => r.fails), []);
 });
 
