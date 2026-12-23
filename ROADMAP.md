@@ -110,7 +110,7 @@ person with those accounts.
   scaffold gets no header or progress indicator, so each panel invents its
   own, and one shipped without the progress indicator ui-standards requires
   for a multi-step job. Carry one shell (sticky top bar: title, views, the
-  main picker, job status, Stop, the Panel menu; then a progress
+  main picker, job status, Stop, the panel menu; then a progress
   section with "Step N of M" and step markers) in the stack's `gui/`, and
   have the check look for the progress markup in a stepped panel.
 

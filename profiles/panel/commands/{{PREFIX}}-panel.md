@@ -32,7 +32,7 @@ The panel runs until it is shut down, even after Claude Code closes.
 
 ## Stop
 
-Open the **Panel** menu at the top right of the panel and choose **Shut
+Open the gear menu at the top right of the panel and choose **Shut
 down**, or POST to http://localhost:{{PORT}}/api/shutdown.
 
 Do not modify any files.

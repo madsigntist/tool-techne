@@ -80,8 +80,10 @@
  *   to the window, so a table that scrolls sideways cannot clip it.
  *   PanelUI.closeMenu() closes it.
  *
- * The panel menu: data-pu-panel-menu on one button at the far right
- *   of the header. Its menu holds what acts on the panel itself: the
+ * The panel menu: data-pu-panel-menu on one empty button at the far
+ *   right of the header. This file draws the gear in it, names it "Panel
+ *   menu" and gives it a tooltip, so every panel's is the same. A button
+ *   with text or an icon of its own keeps that. Its menu holds what acts on the panel itself: the
  *   theme, Restart panel (when panel-feedback is loaded) and Shut down.
  *   The view menu sits in the opposite corner, so the two never mix.
  *   Why: Restart panel existed only inside the old-code banner, so when
@@ -232,10 +234,44 @@
     linear-gradient(currentColor 0 0) center / 100% 2px no-repeat,
     linear-gradient(currentColor 0 0) bottom / 100% 2px no-repeat;
 }
+.pu-gear[data-pu-panel-menu] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-sm);
+  padding: 0;
+  aspect-ratio: 1;
+}
+.pu-gear svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 @media (prefers-reduced-motion: reduce) {
   .pu-tip { transition-duration: 0.01ms; }
 }
 `;
+
+  const GEAR = '<svg viewBox="-1 -1 26 26" aria-hidden="true" ' +
+      'focusable="false"><circle cx="12" cy="12" r="3"/><path d="' +
+      'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 ' +
+      '0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 ' +
+      '1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 ' +
+      '19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 ' +
+      '0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 ' +
+      '0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 ' +
+      '9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 ' +
+      '2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 ' +
+      '1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 ' +
+      '1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 ' +
+      '2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 ' +
+      '1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z' +
+      '"/></svg>';
 
   /* ================================
      LATEST
@@ -610,7 +646,15 @@
       btn.setAttribute("aria-expanded", "false");
       btn.setAttribute("aria-controls", menu.id);
       if (!btn.firstElementChild && !btn.textContent.trim()) {
-        btn.textContent = "Panel";
+        btn.classList.add("pu-gear");
+        btn.innerHTML = GEAR;
+        if (!btn.hasAttribute("aria-label")) {
+          btn.setAttribute("aria-label", "Panel menu");
+        }
+        if (!btn.dataset.tooltip) {
+          btn.dataset.tooltip = "Panel menu: theme, restart, shut down";
+          btn.dataset.tooltipPos = "below";
+        }
       }
       btn.addEventListener("click", () => {
         if (menuFor === btn) {

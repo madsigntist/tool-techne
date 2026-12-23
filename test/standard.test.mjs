@@ -1050,7 +1050,9 @@ test('views: a new panel carries the view menu, which appears with a second view
   const page = fs.readFileSync(path.join(t.dir, 'gui', 'index.html'), 'utf8');
   assert.match(page, /<button[^>]*data-pu-view-menu/, 'the menu button is in the header');
   assert.match(page, /data-pu-view="run"\s+data-pu-view-title="Run"/, 'the starter view is marked');
+  assert.match(page, /<button[^>]*data-pu-panel-menu><\/button>/, 'the panel menu button is empty, so the kit draws the gear');
   const ui = fs.readFileSync(path.join(t.dir, 'gui', 'panel-ui.js'), 'utf8');
+  assert.match(ui, /setAttribute\("aria-label", "Panel menu"\)/, 'the gear has a name');
   // The behavior itself was driven in Chromium when it was added; this
   // pins the contract the page and the kit share.
   for (const part of ['menu:', 'closeMenu', 'view: () => current', '"panel:view"', 'btn.hidden = views().length < 2',
