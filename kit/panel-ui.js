@@ -80,6 +80,14 @@
  *   to the window, so a table that scrolls sideways cannot clip it.
  *   PanelUI.closeMenu() closes it.
  *
+ * The panel menu: data-pu-panel-menu on one button at the far right
+ *   of the header. Its menu holds what acts on the panel itself: the
+ *   theme, Restart panel (when panel-feedback is loaded) and Shut down.
+ *   The view menu sits in the opposite corner, so the two never mix.
+ *   Why: Restart panel existed only inside the old-code banner, so when
+ *   that banner failed to show there was no way to restart from the page
+ *   (register 2.8), and each panel laid out its own header buttons.
+ *
  * window.PanelUI.view()    the current view's name, or "" with none.
  * window.PanelUI.theme()   "light" or "dark", as drawn now.
  * window.PanelUI.tip(el)   shows el's tooltip now; hideTip() hides it.
@@ -501,6 +509,33 @@
     });
   }
 
+  /**
+   * Toggles light and dark, remembered in this browser.
+   * @return {void}
+   */
+  function switchTheme() {
+    root.dataset.theme = isDark() ? "light" : "dark";
+    try {
+      localStorage.setItem(KEY, root.dataset.theme);
+    } catch (err) {
+      /* this browser only, a convenience */
+    }
+    labelSwitches();
+  }
+
+  /**
+   * Stops the panel, then says so in place of the page.
+   * @return {!Promise<void>}
+   */
+  async function shutDown() {
+    try {
+      await fetch("/api/shutdown", {method: "POST"});
+    } catch (e) {
+      /* it closed the connection as it stopped */
+    }
+    document.body.textContent = "Panel shut down. Close this tab.";
+  }
+
   /* ================================
      START
      ================================ */
@@ -570,6 +605,27 @@
     window.addEventListener("hashchange", () => showView(true));
     showView(false);
 
+    document.querySelectorAll("[data-pu-panel-menu]").forEach((btn) => {
+      btn.setAttribute("aria-haspopup", "menu");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-controls", menu.id);
+      if (!btn.firstElementChild && !btn.textContent.trim()) {
+        btn.textContent = "Panel";
+      }
+      btn.addEventListener("click", () => {
+        if (menuFor === btn) {
+          closeMenu(true);
+          return;
+        }
+        const fb = window.PanelFeedback;
+        openMenu(btn, [
+          {label: isDark() ? "Light theme" : "Dark theme", fn: switchTheme},
+          ...(fb && fb.restart ? [{label: "Restart panel", fn: () => fb.restart()}] : []),
+          {label: "Shut down", danger: true, fn: shutDown},
+        ]);
+      });
+    });
+
     infoize(document);
     new MutationObserver((records) => {
       records.forEach((rec) => rec.addedNodes.forEach((n) => {
@@ -604,13 +660,7 @@
       }
       const sw = e.target.closest && e.target.closest("[data-theme-switch]");
       if (sw) {
-        root.dataset.theme = isDark() ? "light" : "dark";
-        try {
-          localStorage.setItem(KEY, root.dataset.theme);
-        } catch (err) {
-          /* this browser only, a convenience */
-        }
-        labelSwitches();
+        switchTheme();
       }
     }, true);
     document.addEventListener("mouseover", (e) => {

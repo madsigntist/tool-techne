@@ -118,7 +118,7 @@ test('a node panel tool meets the standard and passes its own check, inside a pa
   const page = path.join(t.dir, 'gui', 'index.html');
   const clean = fs.readFileSync(page, 'utf8');
   const btn = (n, cls = 'btn') => Array.from({length: n}, (_, i) => `<button class="${cls}" type="button">B${i}</button>`).join('');
-  fs.writeFileSync(page, clean.replace('<!-- RUN -->', [
+  fs.writeFileSync(page, clean.replace(' data-pu-panel-menu', '').replace('<!-- RUN -->', [
     '<div style="width: 40rem">wide</div>',
     `<div>${btn(2, 'btn btn--primary')}</div>`,
     `<div>${btn(4)}</div>`,
@@ -132,6 +132,7 @@ test('a node panel tool meets the standard and passes its own check, inside a pa
   assert.match(gate.out, /2 primary buttons/);
   assert.match(gate.out, /more than three peer buttons in one group/);
   assert.match(gate.out, /is cut short with no tooltip/);
+  assert.match(gate.out, /no panel menu/);
   // --changed (what check.mjs runs) re-runs after a failure, then skips
   // while nothing it checks has changed.
   const again = runIn(t.dir, 'scripts/check-panel.mjs', '--changed');
@@ -1252,6 +1253,10 @@ test('panel-core: says when its code changed, and restarts on the new code', asy
   const serverFile = path.join(t.dir, 'gui', 'server.mjs');
   fs.writeFileSync(serverFile, fs.readFileSync(serverFile, 'utf8')
     .replace('const ACTIONS = {\n', 'const ACTIONS = {\n  wait: () => [\'-e\', \'setTimeout(() => {}, 60000)\'],\n'));
+  const libDir = path.join(t.dir, 'lib');
+  fs.mkdirSync(libDir);
+  fs.writeFileSync(path.join(libDir, 'helper.mjs'), 'export const x = 1;\n');
+  fs.utimesSync(path.join(libDir, 'helper.mjs'), new Date(1000), new Date(1000));
   const port = 4980 + Math.floor(Math.random() * 9);
   const {spawn} = await import('node:child_process');
   const http = await import('node:http');
@@ -1281,6 +1286,14 @@ test('panel-core: says when its code changed, and restarts on the new code', asy
     const later = new Date(Date.now() + 5000);
     fs.utimesSync(serverFile, later, later);
     assert.deepEqual(await changed(), ['gui/server.mjs']);
+    // Register 2.8: a watched folder moved away counts as changed, and the
+    // check still answers 200 rather than failing on every poll.
+    fs.renameSync(libDir, path.join(t.dir, 'lib-moved'));
+    const code = await req('GET', '/api/code');
+    assert.equal(code.status, 200, 'the check answers after a folder moves');
+    assert.deepEqual(JSON.parse(code.body).changed, ['lib/ (moved or removed)', 'gui/server.mjs']);
+    fs.renameSync(path.join(t.dir, 'lib-moved'), libDir);
+    fs.utimesSync(path.join(libDir, 'helper.mjs'), new Date(1000), new Date(1000));
 
     const waiting = req('POST', '/api/run', JSON.stringify({action: 'wait'}));
     await new Promise((r) => setTimeout(r, 500));

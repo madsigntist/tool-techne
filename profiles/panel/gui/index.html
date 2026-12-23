@@ -276,13 +276,11 @@
         <button class="btn" type="button" data-pu-view-menu></button>
         <h1 class="panel__title">{{TITLE}}</h1>
       </div>
-      <div class="panel__tools">
-        <button class="btn" type="button" data-theme-switch>Dark theme</button>
-        <button class="btn" id="shutdown" type="button"
-          data-tooltip="Stops the panel. Start it again with npm run gui.">
-          Shut down
-        </button>
-      </div>
+      <!-- The panel menu (kit panel-ui), at the far right: theme,
+           Restart panel and Shut down. -->
+      <button class="btn" type="button" data-pu-panel-menu
+        data-tooltip="The panel itself: switch the theme, restart it on the code on disk, or shut it down. Start it again with npm run gui."
+        data-tooltip-pos="below">Panel</button>
     </header>
 
     <!-- RUN -->
@@ -481,12 +479,6 @@
       stopBtn.addEventListener('click', () => {
         fetch('/api/stop', {method: 'POST'});
       });
-      document.getElementById('shutdown').addEventListener('click',
-          async () => {
-            await fetch('/api/shutdown', {method: 'POST'});
-            document.body.textContent = 'Panel shut down. Close this tab.';
-          });
-
       // What a module's view.js may use (loadModules loads it after this
       // script): run an action, and say where a result shows.
       window.PanelPage = {run, here};

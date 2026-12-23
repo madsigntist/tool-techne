@@ -260,7 +260,8 @@ async function layout(page, what) {
     const broken = [...document.images]
       .filter((i) => shown(i) && i.getAttribute('src') && i.complete && i.naturalWidth === 0)
       .map((i) => i.getAttribute('src').slice(0, 80));
-    return {primaries, rows, cut, cutSelects, broken};
+    const panelMenu = Boolean(document.querySelector('[data-pu-panel-menu], [data-panel-menu]'));
+    return {primaries, rows, cut, cutSelects, broken, panelMenu};
   });
   const fails = [];
   if (r.primaries.length > 1) {
@@ -269,6 +270,9 @@ async function layout(page, what) {
   for (const row of r.rows) fails.push(`${what}: more than three peer buttons in one group (${row}); put the rest in a menu`);
   for (const c of r.cut) fails.push(`${what}: ${c} is cut short with no tooltip; let it wrap, or give it the full text as data-tooltip`);
   for (const s of r.cutSelects) fails.push(`${what}: select ${s} cuts its chosen text; widen it or give it data-tooltip`);
+  if (!r.panelMenu) {
+    fails.push(`${what}: no panel menu; add <button class="btn" type="button" data-pu-panel-menu>Panel</button> at the far right of the header (Theme, Restart panel, Shut down)`);
+  }
   for (const src of r.broken) fails.push(`${what}: an image drew nothing (${src}); show an empty state instead`);
   return fails;
 }

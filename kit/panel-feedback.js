@@ -26,8 +26,12 @@
  *   shape(kind)           A status shape span: ok, run, warn, error, todo.
  *   onLog(fn)             Every message also goes to fn(text), so one that
  *                         disappears can be found again in the output.
+ *   restart()             Restarts the panel on the code on disk and
+ *                         reloads the page; the panel menu's Restart panel.
  *
- * The banner starts on its own: it asks /api/code every 5 seconds.
+ * The banner starts on its own: it asks /api/code every 5 seconds. A check
+ * that answers with an error shows it too: a panel that cannot say whether
+ * its code is current is treated as old.
  *
  * Colors come only from the panel's tokens: --background-inverse,
  * --text-inverse, --notification-background-{error,success,info,warning},
@@ -410,7 +414,12 @@
   async function pollCode() {
     try {
       const res = await fetch("/api/code");
+      // A panel that answers but cannot say is old or broken: say so, and
+      // offer the restart (register 2.8). Only a dropped connection, a
+      // panel stopping or restarting, stays silent.
       if (!res.ok) {
+        showBanner(`It could not check its own code (HTTP ${res.status}). `
+          + "Restart it to be sure what it shows is current.");
         return;
       }
       const { changed } = await res.json();
@@ -425,18 +434,24 @@
   }
 
   /**
-   * Starts a fresh copy of the panel, then reloads once it answers.
-   * @param {!HTMLButtonElement} btn The button, disabled meanwhile.
+   * Starts a fresh copy of the panel, then reloads once it answers. The
+   * panel menu (kit panel-ui) calls it too, with no button.
+   * @param {?HTMLButtonElement=} btn The button, disabled meanwhile.
    * @return {!Promise<void>}
    */
-  async function restart(btn) {
-    btn.disabled = true;
+  async function restart(btn = null) {
+    const busy = (on) => {
+      if (btn) {
+        btn.disabled = on;
+      }
+    };
+    busy(true);
     try {
       const res = await fetch("/api/restart", { method: "POST" });
       if (!res.ok) {
         const body = await res.json();
         showBanner(body.error || "The panel refused to restart.");
-        btn.disabled = false;
+        busy(false);
         return;
       }
     } catch {
@@ -461,7 +476,7 @@
       } else {
         showBanner("The panel did not come back. Start it again from "
           + "Claude Code or the terminal.");
-        btn.disabled = false;
+        busy(false);
       }
     };
     setTimeout(wait, 800);
@@ -481,6 +496,7 @@
     notify,
     clearNotices,
     shape,
+    restart,
     onLog: (fn) => logs.push(fn),
   };
 

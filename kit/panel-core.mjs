@@ -242,15 +242,27 @@ const KIT_PAGE_FILES = {
  */
 export function panelSelf({root, server, logFile, running, dirs = ['gui', 'lib', 'scripts/lib']}) {
   const watched = dirs.map((d) => path.join(root, d)).filter((d) => fs.existsSync(d));
-  const files = () => watched.flatMap((d) => fs.readdirSync(d)
+  const rel = (f) => path.relative(root, f).replaceAll('\\', '/');
+  const files = () => watched.filter((d) => fs.existsSync(d)).flatMap((d) => fs.readdirSync(d)
     .filter((n) => /\.(mjs|js)$/.test(n))
     .map((n) => path.join(d, n)));
   // The newest file at start, not the clock: a file dated ahead of the
   // clock would otherwise read as changed in every fresh copy.
   const started = Math.max(0, ...files().map((f) => fs.statSync(f).mtimeMs));
-  const changed = () => files()
-    .filter((f) => fs.statSync(f).mtimeMs > started)
-    .map((f) => path.relative(root, f).replaceAll('\\', '/'));
+  // A watched folder that is gone was moved or removed: the code changed
+  // most of all. Counting it, and never throwing, keeps the banner up when
+  // the check matters most (register 2.8: a moved lib/ made the check
+  // fail on every poll, and the page read the failure as no change).
+  const changed = () => {
+    try {
+      return [
+        ...watched.filter((d) => !fs.existsSync(d)).map((d) => `${rel(d)}/ (moved or removed)`),
+        ...files().filter((f) => !fs.existsSync(f) || fs.statSync(f).mtimeMs > started).map(rel),
+      ];
+    } catch (e) {
+      return [`the panel's code (the check failed: ${e.code || e.message})`];
+    }
+  };
 
   // A copy started by /api/restart may find the port still held for a
   // moment by the one it replaces: it tries again for up to 10 seconds.
