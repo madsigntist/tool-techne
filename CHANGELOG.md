@@ -5,6 +5,9 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **A panel started right after a shut down waits for its port** (kit
+  `panel-core`), up to 10 seconds, and says in one sentence when another
+  program holds it. Run `node scripts/kit.mjs sync --all`.
 - **A panel's command opens it in the browser.** `/<prefix>-panel` opens
   the default browser whether the panel was already up or just started.
   The check fails an active panel tool whose command is missing or does

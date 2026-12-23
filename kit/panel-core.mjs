@@ -264,15 +264,22 @@ export function panelSelf({root, server, logFile, running, dirs = ['gui', 'lib',
     }
   };
 
-  // A copy started by /api/restart may find the port still held for a
-  // moment by the one it replaces: it tries again for up to 10 seconds.
+  // A copy started by /api/restart, or by --detach right after a shut
+  // down, may find the port still held for a moment by the one it
+  // replaces: it tries again for up to 10 seconds. Then, or at once when
+  // someone is watching the terminal, it says so in plain words: nobody
+  // reads a stack trace in panel.log (register 2.12).
+  const patient = process.env.PANEL_RESTART || process.env.PANEL_DETACHED;
   let tries = 0;
   server.on('error', (e) => {
-    if (e.code === 'EADDRINUSE' && process.env.PANEL_RESTART && tries++ < 33) {
+    if (e.code !== 'EADDRINUSE') throw e;
+    if (patient && tries++ < 33) {
       setTimeout(() => server.listen(e.port, e.address), 300);
       return;
     }
-    throw e;
+    console.error(`Port ${e.port} is in use, so this panel did not start. Another copy of it, ` +
+      `or another program, is running there: open http://localhost:${e.port} to see which.`);
+    process.exit(1);
   });
 
   return (req, res, u) => {

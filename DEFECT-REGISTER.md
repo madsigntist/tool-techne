@@ -66,6 +66,7 @@ of. The code they fixed came with it.
 | 2.9 | A toolkit panel kept running a module's old code after that module's `lib/` changed, and reported nothing changed; an edited module view also needed a restart nobody was told about | `loadModules()` gave the code check only `modules/<name>/`, and the check reads one level, so `lib/`, which the module's `routes.mjs` imports, was never watched. `view.html` was read once at start and built into the page | `loadModules()` also lists `modules/<name>/lib`, and reads each `view.html` on every page load, as `gui/index.html` already was, so a view edit needs no restart. The modules test checks both. Positive-controlled: the old `dirs` fails it, and so does the old one-time view read on its own | GATE | self-review | no |
 | 2.10 | The shared-file sync committed into a tool's feature branch while another session was working on it | `vendor.mjs sync --commit` checked for local edits to the copy but never which branch was checked out | A tool off `main` or `master` waits: nothing copied, nothing committed, silent in hook mode. Positive-controlled in `test/standard.test.mjs` | GATE | reviewer | no |
 | 2.11 | A panel command started a panel nobody saw: three panels printed an address and left the person to open it | The panel template's server and command only gave the address, and the two older panels that open a browser do it in their own `server.mjs`, so the behavior never reached the template | The template's `<prefix>-panel` command opens the default browser, whether the panel was up or just started. `check-standard.mjs` fails an active panel tool with no panel command, or one without the open step. Positive-controlled in `test/standard.test.mjs` | GATE | eye | no |
+| 2.12 | A panel started right after its own shut down died, and only a stack trace in `panel.log` said so | Only a copy started by `/api/restart` waited for the port. One started with `--detach`, what every panel command uses, tried once, while the old panel still held it | `panel-core` waits up to 10 seconds in both cases, then says in one sentence that the port is in use. Positive-controlled in `test/standard.test.mjs`: the old `panel-core` fails it | GATE | self-review | no |
 
 ## 3. Downloads
 
@@ -133,6 +134,6 @@ Every row marked **Again?** = yes, and what that says about its tag.
 
 | | |
 | --- | --- |
-| Defects recorded | 35 |
-| Fixed by a gate or a generator | 30 |
+| Defects recorded | 36 |
+| Fixed by a gate or a generator | 31 |
 | Defect classes that recurred | 1 |

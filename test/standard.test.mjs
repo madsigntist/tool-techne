@@ -1282,6 +1282,52 @@ test('panel-core: refuses other hosts and origins, runs one job', async () => {
   }
 });
 
+test('panel-core: a detached start waits for a port still held, and says so when it stays held', async () => {
+  const root = parentFolder();
+  const t = scaffold(root, ['--name', 'demo-port', '--profile', 'panel', '--prefix', 'po', '--node', '18']);
+  assert.equal(t.status, 0, t.out);
+  const http = await import('node:http');
+  const port = 4970 + Math.floor(Math.random() * 9);
+  const env = {...ENV, PO_PORT: String(port)};
+  const log = path.join(t.dir, 'gui', 'panel.log');
+  const start = () => spawnSync(process.execPath, ['gui/server.mjs', '--detach'], {cwd: t.dir, env, encoding: 'utf8'});
+  const hold = async () => {
+    const s = http.createServer((q, r) => r.end('old'));
+    await new Promise((r) => s.listen(port, '127.0.0.1', r));
+    return s;
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // The old panel lets go of the port two seconds after the new one starts.
+  const old = await hold();
+  assert.equal(start().status, 0);
+  await wait(2000);
+  old.closeAllConnections();
+  await new Promise((r) => old.close(r));
+  const ask = (p, method = 'GET') => fetch(`http://127.0.0.1:${port}${p}`, {method}).then((r) => r.status, () => 0);
+  let status = 0;
+  for (let i = 0; i < 20 && status !== 200; i++) {
+    await wait(250);
+    status = await ask('/api/code');
+  }
+  await ask('/api/shutdown', 'POST');
+  assert.equal(status, 200, fs.readFileSync(log, 'utf8'));
+  await wait(1000);
+  // A port that is never let go ends in one plain sentence, not a stack.
+  const other = await hold();
+  try {
+    assert.equal(start().status, 0);
+    let text = '';
+    for (let i = 0; i < 60 && !text; i++) {
+      await wait(250);
+      text = fs.readFileSync(log, 'utf8');
+    }
+    assert.match(text, new RegExp(`Port ${port} is in use`));
+    assert.doesNotMatch(text, /at Server|EADDRINUSE/);
+  } finally {
+    other.close();
+  }
+});
+
 test('panel-core: says when its code changed, and restarts on the new code', async () => {
   const root = parentFolder();
   const t = scaffold(root, ['--name', 'demo-restart', '--profile', 'panel', '--prefix', 'dr', '--node', '18']);
