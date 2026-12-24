@@ -101,7 +101,7 @@ git config user.name
 git config user.email
 ```
 
-- `node` must print v22 or higher. If it is missing or older, walk them
+- `node` must print v26.15.1 or higher. If it is missing or older, walk them
   through installing the LTS version from https://nodejs.org, one screen at
   a time. They must open a new terminal afterward.
 - `git` must print a version. If not, walk them through

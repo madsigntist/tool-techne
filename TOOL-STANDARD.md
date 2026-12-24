@@ -308,7 +308,7 @@ after it was added stays in the tool until someone notices.
 ### 10. Runtime pinned
 
 A `node` tool sets `engines.node` in `package.json` (**checked**) and has a
-matching `.nvmrc` (**checked, warning**). New tools start at Node.js 22,
+matching `.nvmrc` (**checked, warning**). New tools start at Node.js 26.15.1,
 the oldest version tool-techne is tested on.
 
 A `python` tool sets `requires-python` in `pyproject.toml` (**checked**)

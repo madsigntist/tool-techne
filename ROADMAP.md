@@ -68,8 +68,9 @@ person with those accounts.
 - 2026-10-09: **The pre-commit hook runs the quick check only** (register
   and secrets). The full check runs tests, which would make every commit
   slow enough that people skip the hook.
-- 2026-10-09: **Node.js 22 is the floor.** 18 and 20 are past end of life,
-  and CI runs 22 on every change, so the stated floor is the tested one.
+- 2026-12-24: **Node.js 26.15.1 is the floor** (was 22, 2026-10-09). Node 26
+  before that release has a critical flaw, CVE-2026-143945. CI runs the floor
+  on every change, so the stated floor is the tested one.
 - 2026-10-09: **A tool's own installer is kept, not replaced.** Migration
   moves it to `scripts/setup-tool.mjs` and lists it in `setupExtra`, so
   `node scripts/install.mjs` still does everything it did, and every doc

@@ -75,7 +75,7 @@ of. The code they fixed came with it.
 | # | Problem | Root cause | Fix | Tag | Found by | Again? |
 | --- | --- | --- | --- | --- | --- | --- |
 | 3.1 | A copy of tool-techne from a ZIP would have failed its own check, and the Claude startup hook would have reported it failing every session | A ZIP has no .git folder, and tool-techne checked itself with the rule that every tool is its own git repo, including from `check-standard --all` | tool-techne's own test leaves out the git rule for itself, and `--all` checks only the tools beside it. `release.mjs` unzips every release and runs the full check in the copy before anything is published, and a test does the same from the last commit | GATE | self-review | no |
-| 3.2 | The docs said Node.js 18 or newer, and it had only ever run on 24. New tools also required whatever version made them, so a tool made on 24 refused to set up on 22 | The supported version was a claim nothing tested, and the scaffolder used the running version instead of a floor | The floor is 22, set in one place (`NODE_FLOOR`) and used for new tools. CI runs the full check on 22 on every change | GATE | self-review | no |
+| 3.2 | The docs said Node.js 18 or newer, and it had only ever run on 24. New tools also required whatever version made them, so a tool made on 24 refused to set up on 22 | The supported version was a claim nothing tested, and the scaffolder used the running version instead of a floor | The floor is set in one place (`NODE_FLOOR`) and used for new tools. CI runs the full check on it on every change, and a test fails when a document names another version | GATE | self-review | no |
 
 ## 4. Edit guard
 

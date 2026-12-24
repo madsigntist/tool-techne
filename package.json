@@ -7,7 +7,7 @@
   "license": "MIT",
   "author": "Michael Kelly",
   "engines": {
-    "node": ">=22"
+    "node": ">=26.15.1"
   },
   "scripts": {
     "new-tool": "node scripts/new-tool.mjs",

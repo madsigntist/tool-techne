@@ -30,7 +30,7 @@ command in these documents uses that name.
 
 ## What you need
 
-- **Node.js** 22 or newer: https://nodejs.org (choose LTS)
+- **Node.js** 26.15.1 or newer: https://nodejs.org (choose LTS)
 - **git**: https://git-scm.com/downloads
 - **Python** 3.10 or newer, only for a tool written in Python:
   https://www.python.org/downloads/

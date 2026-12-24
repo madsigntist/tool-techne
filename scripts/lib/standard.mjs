@@ -102,8 +102,11 @@ export const STACKS = {
   python: {profiles: ['cli', 'app'], test: '{python} -m unittest discover -s tests -t .', label: 'Python'},
 };
 
-/** The oldest Node.js tools are made for, and the oldest Python. */
-export const NODE_FLOOR = 22;
+/**
+ * The oldest Node.js tools are made for, and the oldest Python. An exact
+ * release: 26 before 26.15.1 has a critical flaw (CVE-2026-143945).
+ */
+export const NODE_FLOOR = '26.15.1';
 export const PYTHON_FLOOR = '3.10';
 
 /**

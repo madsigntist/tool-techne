@@ -9,7 +9,7 @@
  * Usage:
  *   node scripts/new-tool.mjs --name <kebab-name> --profile page|cli|panel|app
  *       [--stack static|node|python] [--title "Human name"] [--purpose "One sentence."]
- *       [--prefix xx] [--shared] [--guard] [--node 22] [--root <folder>]
+ *       [--prefix xx] [--shared] [--guard] [--node 26.15.1] [--root <folder>]
  *       [--dry-run]
  *
  * A module in a tool that exists (a toolkit's next tool, in its own
@@ -160,7 +160,7 @@ const TOKENS = {
   PORT: port === null ? 'null' : String(port),
   PORT_ENV: portEnv,
   PREFIX: prefix,
-  NODE: opt('node') || String(NODE_FLOOR),
+  NODE: opt('node') || NODE_FLOOR,
   PYTHON_FLOOR,
   PYTHON_VERSION: python ? python.version : PYTHON_FLOOR,
   NEEDS: {

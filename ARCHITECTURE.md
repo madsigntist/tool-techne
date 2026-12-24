@@ -28,7 +28,7 @@ dependencies.
 | `scripts/lib/zip.mjs` | Reads a ZIP with Node's zlib, so verifying a release needs no unzip program |
 | `test/standard.test.mjs` | Scaffolds real tools into a temp folder and breaks them one part at a time |
 | `.githooks/pre-commit` | Runs `check.mjs --quick` before each commit. The same file is in `skeleton/core/` for every tool |
-| `.github/workflows/check.yml` | CI: the full check on Windows, macOS and Linux, Node.js 22 and 24, Python 3.12 |
+| `.github/workflows/check.yml` | CI: the full check on Windows, macOS and Linux, Node.js 26.15.1 and the newest 26, Python 3.12 |
 | `commands/`, `.github/prompts/` | The `/new-tool` wrappers for Claude Code and Copilot. Both say "follow START-HERE.md" |
 
 tool-techne carries its own copies of the required kit modules in
@@ -71,7 +71,7 @@ it, never tool-techne.
 | `STACK`, `STACK_LABEL` | `--stack` or the profile's default, and its label from `STACKS` |
 | `PREFIX` | `--prefix`, or the name's initials |
 | `PORT`, `PORT_ENV` | panel and app: the first port of the next unused hundred from 4900, round thousands skipped. `null` otherwise |
-| `NODE` | `--node`, or `NODE_FLOOR` (22) |
+| `NODE` | `--node`, or `NODE_FLOOR` (26.15.1) |
 | `PYTHON_FLOOR`, `PYTHON_VERSION` | 3.10, and the major.minor of the Python found when scaffolding a `python` tool |
 | `NEEDS`, `START_HOW` | The README's "What you need" (per stack) and "Start it" (per profile and stack) |
 

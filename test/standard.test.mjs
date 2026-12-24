@@ -8,7 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {KIT, STANDARD, checkAll, checkTool, discover, nextPort} from '../scripts/lib/standard.mjs';
+import {KIT, NODE_FLOOR, STANDARD, checkAll, checkTool, discover, nextPort} from '../scripts/lib/standard.mjs';
 import {extractZip} from '../scripts/lib/zip.mjs';
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -614,7 +614,7 @@ function oldTool(root, name, {checkScript = 'check', ownRegister = false} = {}) 
     ...(ownRegister ? {} : {kit: ['lint-register-table']}),
   }, null, 2));
   w('package.json', JSON.stringify({
-    name, private: true, type: 'module', engines: {node: '>=22'},
+    name, private: true, type: 'module', engines: {node: `>=${NODE_FLOOR}`},
     scripts: {[checkScript]: 'node scripts/lint-register.mjs && npm test', test: 'node --test', install: 'node scripts/install.mjs',
       ...(checkScript === 'check' ? {} : {check: 'node scripts/something-else.mjs'})},
   }, null, 2));
@@ -774,7 +774,7 @@ test('upgrade: a tool on standard 1 gets every step, and a second run changes no
 
 test('release: a tool builds a ZIP that works on its own, leaving out releaseExclude', () => {
   const root = parentFolder();
-  const t = scaffold(root, ['--name', 'shareable', '--profile', 'cli', '--node', '22']);
+  const t = scaffold(root, ['--name', 'shareable', '--profile', 'cli']);
   assert.equal(t.status, 0, t.out);
   fs.mkdirSync(path.join(t.dir, 'sites', 'acme'), {recursive: true});
   fs.writeFileSync(path.join(t.dir, 'sites', 'acme', 'page.html'), '<p>client work</p>\n');
@@ -1462,5 +1462,16 @@ test('panel-core: says when its code changed, and restarts on the new code', asy
   } finally {
     await req('POST', '/api/shutdown').catch(() => {});
     server.kill();
+  }
+});
+
+test('the Node.js floor is the same in every file that names it (register 3.2)', () => {
+  const read = (file) => fs.readFileSync(path.join(HERE, file), 'utf8');
+  assert.match(NODE_FLOOR, /^\d+\.\d+\.\d+$/, 'an exact release');
+  assert.equal(JSON.parse(read('package.json')).engines.node, `>=${NODE_FLOOR}`);
+  assert.equal(read('.nvmrc').trim(), NODE_FLOOR);
+  for (const file of ['README.md', 'START-HERE.md', 'ARCHITECTURE.md', 'GOING-FURTHER.md', 'TOOL-STANDARD.md',
+    '.github/workflows/check.yml', 'skeleton/core/.github/workflows/check.yml']) {
+    assert.ok(read(file).includes(NODE_FLOOR), `${file} must name Node.js ${NODE_FLOOR}`);
   }
 });

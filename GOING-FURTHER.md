@@ -20,7 +20,7 @@ Not sure? Start with `page`. You can make a second tool later.
 | Stack | Profiles | Needs |
 | --- | --- | --- |
 | `static` | page | A browser. Node.js only for the checks |
-| `node` | panel, cli, app | Node.js 22 or newer |
+| `node` | panel, cli, app | Node.js 26.15.1 or newer |
 | `python` | cli, app | Python 3.10 or newer, and Node.js for the checks |
 
 A Python tool starts with `main.py` and tests written with Python's own

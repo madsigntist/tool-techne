@@ -5,6 +5,10 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **Node.js 26.15.1 is the minimum**, for tool-techne and for new tools.
+  Node 26 before that release has a critical flaw (CVE-2026-143945). A tool
+  you already have keeps its own minimum: to raise it, change `.nvmrc` and
+  `engines.node` in `package.json`.
 - **A large defect register can keep its closed rows in their own files**
   (kit `lint-register-fields`). GATE and GEN rows that have not recurred
   move in full to `defects/<section>.md`, one index line each stays behind,
