@@ -8,6 +8,8 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 - **Tooltips show inside dialogs** (kit `panel-ui`). They were drawn behind
   an open dialog, so an "i" beside a field there did nothing. The panel
   check (kit `check-panel`) now fails a dialog tooltip that cannot be seen.
+- **The tooltip on an "i" closes when the pointer leaves it** (kit
+  `panel-ui`). It stayed open until a click. `check-panel` tests it.
   Run `node scripts/kit.mjs sync --all`.
 - **The panel menu's button is a gear** (kit `panel-ui`). Leave the
   `data-pu-panel-menu` button empty and the kit draws the icon, its name

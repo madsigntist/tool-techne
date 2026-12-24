@@ -704,11 +704,9 @@
       if (i) {
         e.preventDefault();
         e.stopPropagation();
-        if (tipFor === i) {
-          hideTip();
-        } else {
-          showTip(i);
-        }
+        // Always shows: a tap is a hover and then a click, so closing on
+        // the click would close what the same tap opened.
+        showTip(i);
         return;
       }
       const sw = e.target.closest && e.target.closest("[data-theme-switch]");
@@ -720,10 +718,12 @@
       const el = e.target.closest && e.target.closest("[data-tooltip]");
       if (el && el !== tipFor) {
         showTip(el);
-      } else if (!el && tipFor && !tipFor.matches(".pu-info")) {
+      } else if (!el && tipFor) {
         hideTip();
       }
     });
+    // Off the edge of the window there is nothing new to point at.
+    document.documentElement.addEventListener("mouseleave", hideTip);
     document.addEventListener("focusin", (e) => {
       const el = e.target.closest && e.target.closest("[data-tooltip]");
       if (el && e.target.matches(":focus-visible")) {

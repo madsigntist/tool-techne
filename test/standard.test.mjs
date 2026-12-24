@@ -133,7 +133,10 @@ test('a node panel tool meets the standard and passes its own check, inside a pa
   // A tooltip outside the top layer is covered by the dialog (register 2.13).
   const uiOld = uiClean.replace('tip.showPopover();', '').replace('tip.setAttribute("popover", "manual");', '');
   assert.equal(uiClean.length - uiOld.length, 'tip.showPopover();tip.setAttribute("popover", "manual");'.length);
-  fs.writeFileSync(ui, uiOld);
+  // An "i" tooltip that ignored the pointer leaving (register 2.14).
+  const leaves = '} else if (!el && tipFor) {';
+  assert.ok(uiOld.includes(leaves));
+  fs.writeFileSync(ui, uiOld.replace(leaves, '} else if (!el && tipFor && !tipFor.matches(".pu-info")) {'));
   fs.writeFileSync(page, clean.replace(' data-pu-panel-menu', '').replace('<!-- RUN -->', [
     '<div style="width: 40rem">wide</div>',
     `<div>${btn(2, 'btn btn--primary')}</div>`,
@@ -146,6 +149,7 @@ test('a node panel tool meets the standard and passes its own check, inside a pa
   fs.writeFileSync(page, clean.replace('<!-- RUN -->', dialog));
   assert.equal(gate.status, 1, gate.out);
   assert.match(gate.out, /a tooltip in dialog #tip-dialog is drawn behind it/);
+  assert.match(gate.out, /"i" tooltip in dialog #tip-dialog stays open after the pointer leaves/);
   assert.match(gate.out, /at 320px: scrolls \d+px sideways/);
   assert.match(gate.out, /2 primary buttons/);
   assert.match(gate.out, /more than three peer buttons in one group/);

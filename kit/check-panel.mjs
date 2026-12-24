@@ -12,7 +12,8 @@
  *     cuts its chosen text (checklist 11)
  *   - a form field stretched taller than its label and control
  *   - an image that drew nothing
- *   - a tooltip in a dialog that is drawn behind it
+ *   - a tooltip in a dialog that is drawn behind it, or one on an "i"
+ *     that does not open under the pointer and close when it leaves
  *
  * TOOL-KIT MODULE "check-panel". The source is tool-techne/kit/. Never
  * edit a tool's copy: edit the source, then run
@@ -299,6 +300,35 @@ async function openAll(page) {
 }
 
 /**
+ * Points at the first "i" in each dialog with a real mouse move, then
+ * moves off it: the tooltip must open, then close.
+ * @param {!Object} page A loaded page.
+ * @param {string} what The page, for the message.
+ * @return {!Promise<!Array<string>>} What is wrong.
+ */
+async function infoTips(page, what) {
+  const out = [];
+  const isOn = () => page.evaluate(() => Boolean(document.querySelector('.pu-tip--on')));
+  for (const d of await page.$$('dialog:not([open])')) {
+    await d.evaluate((el) => el.showModal());
+    const info = await d.$('.pu-info');
+    if (info && await info.isVisible()) {
+      const name = `${what}: the "i" tooltip in dialog #${await d.getAttribute('id')}`;
+      await info.scrollIntoViewIfNeeded();
+      // Scrolling hides a tooltip, so let it settle first.
+      await page.waitForTimeout(300);
+      await info.hover();
+      if (!await isOn()) out.push(`${name} does not open when pointed at`);
+      const box = await d.boundingBox();
+      await page.mouse.move(box.x + 3, box.y + 3);
+      if (await isOn()) out.push(`${name} stays open after the pointer leaves`);
+    }
+    await d.evaluate((el) => el.close());
+  }
+  return out;
+}
+
+/**
  * Shows the first tooltip in each dialog and compares the screen with and
  * without it: a tooltip drawn behind the dialog changes nothing. Measured
  * in pixels because the page reports a covered tooltip as visible. Runs
@@ -401,6 +431,7 @@ try {
       await openAll(page);
       fails.push(...await layout(page, what));
       fails.push(...await widths(page, what));
+      fails.push(...await infoTips(page, what));
       fails.push(...await dialogTips(page, what));
       loads += 1;
       await ctx.close();
