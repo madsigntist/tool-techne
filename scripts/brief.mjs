@@ -39,7 +39,7 @@ const ROOT = dirArg !== -1 && process.argv[dirArg + 1]
   ? path.resolve(process.argv[dirArg + 1])
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const START_LINES = 40;
-const OPEN_MAX = 30;
+const OPEN_MAX = 60;
 const TAGS = ['GATE', 'GEN', 'RULE', 'POINT', 'OPEN'];
 const RECUR = ['RULE', 'POINT', 'OPEN'];
 

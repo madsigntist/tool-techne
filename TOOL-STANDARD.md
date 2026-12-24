@@ -198,6 +198,13 @@ budget is reported; a tool raises its own with `tool.json` `docMaxKB` and
 says why in its decisions.
 `check-standard.mjs --list` shows each tool's sizes. **Checked (warning).**
 
+**A register over budget moves its closed rows, it does not trim them.**
+In a fields register, a GATE or GEN row that answers "Again?" with no moves
+in full to `defects/<section>.md`, and its section keeps one index line
+(number, title, tag). Rows that can recur stay in full. The
+`lint-register-fields` module counts both places and fails when they
+disagree. **Checked.**
+
 **A session starts from `scripts/brief.mjs`, not from the whole files.**
 It prints ROADMAP's first section, the decision count, the register's
 index and every row that can recur (RULE, POINT, OPEN), in about a page.

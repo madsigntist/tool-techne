@@ -36,6 +36,22 @@
  *
  * So a defect is counted by its Tag row, which every entry has exactly one of.
  *
+ * CLOSED ROWS IN THEIR OWN FILES (optional, for a register over its budget)
+ *
+ * A GATE or GEN row whose "Again?" starts with "No" or "Not" may move, in
+ * full, to `defects/<section>.md` beside the register. Its section keeps one
+ * index line, under text that names the file:
+ *
+ *     Closed, in full in `defects/panel.md`:
+ *
+ *     | # | Defect | Tag |
+ *     | --- | --- | --- |
+ *     | 12 | The row's title | GATE |
+ *
+ * The stated counts cover both places. An index line without its row, a row
+ * without its line, a tag that differs, or a row that can still recur in a
+ * closed file, each fails. With no `defects/` folder nothing changes.
+ *
  * Usage:
  *   node scripts/lint-register.mjs
  *
@@ -61,7 +77,15 @@ if (!fs.existsSync(FILE)) {
   process.exit(1);
 }
 const md = fs.readFileSync(FILE, 'utf8');
-const lines = md.split('\n');
+const CLOSED_DIR = path.join(path.dirname(FILE), 'defects');
+const closedFiles = (fs.existsSync(CLOSED_DIR) ? fs.readdirSync(CLOSED_DIR) : [])
+    .filter((f) => f.endsWith('.md'))
+    .sort()
+    .map((name) => ({name, text: fs.readFileSync(path.join(CLOSED_DIR, name), 'utf8')}));
+// Every defect row, wherever it is kept. The stated counts are read from the
+// register alone.
+const allText = [md, ...closedFiles.map((f) => f.text)].join('\n');
+const lines = allText.split('\n');
 const findings = [];
 
 const TAGS = ['GATE', 'GEN', 'RULE', 'POINT'];
@@ -104,7 +128,14 @@ for (const row of tagRows) {
 // Every defect needs the fields that make recurrence checkable. Consequence
 // is not required: some entries fold it into Symptom.
 const REQUIRED = ['Symptom', 'Root cause', 'Fix', 'Tag', 'Again?'];
-const blocks = md.split(/\n(?=### )/).filter((b) => /^\|\s*\*\*Tag\*\*\s*\|/m.test(b));
+/**
+ * @param {string} text Markdown.
+ * @return {!Array<string>} Its defect entries, heading included.
+ */
+function entries(text) {
+  return text.split(/\n(?=### )/).filter((b) => /^\|\s*\*\*Tag\*\*\s*\|/m.test(b));
+}
+const blocks = [md, ...closedFiles.map((f) => f.text)].flatMap(entries);
 for (const b of blocks) {
   const title = (b.match(/^### (.*)$/m) || [, '(untitled)'])[1].trim();
   const missing = REQUIRED.filter(
@@ -113,6 +144,45 @@ for (const b of blocks) {
   if (missing.length) {
     findings.push(`"${title.slice(0, 50)}" has no ${missing.join(', ')} row`);
   }
+}
+
+// The index in the register and the rows in defects/ are two copies of a
+// title and a tag, so they are compared both ways.
+const indexed = new Map();
+for (const section of md.split(/\n(?=## )/)) {
+  const file = (section.match(/`defects\/([^`/]+\.md)`/) || [])[1];
+  if (!file) continue;
+  for (const line of section.split('\n')) {
+    const m = line.trim().match(/^\|\s*\d+\s*\|\s*(.+?)\s*\|\s*\**([A-Z]+)\**\s*\|$/);
+    if (!m) continue;
+    const key = `${file} > ${m[1].replace(/\\\|/g, '|')}`;
+    if (indexed.has(key)) findings.push(`two index lines for "${key}"`);
+    indexed.set(key, m[2]);
+  }
+}
+const closedKeys = new Set();
+for (const {name, text} of closedFiles) {
+  for (const b of entries(text)) {
+    const key = `${name} > ${(b.match(/^### (.*)$/m) || [, '(untitled)'])[1].trim()}`;
+    const tag = tagsIn(b.match(/^\|\s*\*\*Tag\*\*\s*\|.*$/m)[0])[0];
+    const again = ((b.match(/^\|\s*\*\*Again\?\*\*\s*\|(.*)$/m) || [, ''])[1]).trim();
+    if (closedKeys.has(key)) findings.push(`two closed rows named "${key}"`);
+    closedKeys.add(key);
+    if (!['GATE', 'GEN'].includes(tag)) {
+      findings.push(`"${key}" is tagged ${tag}: it can recur, so it belongs in the register`);
+    }
+    if (again && !/^\**not?\b/i.test(again)) {
+      findings.push(`"${key}" does not answer "Again?" with no: it belongs in the register`);
+    }
+    if (!indexed.has(key)) {
+      findings.push(`"${key}" has no index line in its section of the register`);
+    } else if (indexed.get(key) !== tag) {
+      findings.push(`"${key}" is ${tag}, its index line says ${indexed.get(key)}`);
+    }
+  }
+}
+for (const key of indexed.keys()) {
+  if (!closedKeys.has(key)) findings.push(`the index names "${key}", and defects/ has no such row`);
 }
 
 /**

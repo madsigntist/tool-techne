@@ -5,6 +5,13 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **A large defect register can keep its closed rows in their own files**
+  (kit `lint-register-fields`). GATE and GEN rows that have not recurred
+  move in full to `defects/<section>.md`, one index line each stays behind,
+  and the lint holds the two together. A tool with no `defects/` folder is
+  checked as before.
+- **The brief lists up to 60 rows that can recur** (kit `brief`), not 30: a
+  tool with 38 had 8 it never named.
 - **Tooltips show inside dialogs** (kit `panel-ui`). They were drawn behind
   an open dialog, so an "i" beside a field there did nothing. The panel
   check (kit `check-panel`) now fails a dialog tooltip that cannot be seen.

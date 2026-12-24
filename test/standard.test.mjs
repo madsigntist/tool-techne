@@ -930,6 +930,59 @@ test('brief: a new tool carries it, and it reads both register shapes', () => {
   assert.match(r.out, /RULE\s+1\. Table shape > 1\.2 Remembered thing/);
   assert.match(r.out, /POINT\s+2\. Fields shape > A fixed-once thing/);
   assert.doesNotMatch(r.out, /Gated thing/, 'a gated row is counted, not listed');
+
+  // A register with 38 rows that can recur once had 8 of them left out.
+  const many = Array.from({length: 40}, (_, i) => `| 1.${i + 1} | Rule ${i + 1} | c | f | RULE | eye | no |`);
+  fs.writeFileSync(gp, ['# Defect Register', '', '## 1. Many', '', ...many, ''].join('\n'));
+  const all = runIn(t.dir, 'scripts/brief.mjs');
+  assert.match(all.out, /1\.40 Rule 40/, 'every one of 40 is named');
+});
+
+test('fields register: closed rows in defects/ are counted, and each way to disagree fails', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'techne-reg-'));
+  const main = path.join(dir, 'DEFECT-REGISTER.md');
+  const closed = path.join(dir, 'defects', 'panel.md');
+  fs.mkdirSync(path.dirname(closed));
+  const row = (title, tag, again = 'No.') => [`### ${title}`, '', '| Field | Detail |', '| --- | --- |',
+    '| **Symptom** | s |', '| **Root cause** | c |', '| **Fix** | f |', `| **Tag** | **${tag}** |`,
+    '| **Found by** | gate |', `| **Again?** | ${again} |`, ''].join('\n');
+  const register = (index, total = 3, gate = 1) => [
+    '# Defect Register', '', '## Current counts', '', `- Total defects recorded: **${total}**`,
+    `- By tag: GATE ${gate}, GEN 1, RULE 1, POINT 0`, '- Recurrences: 0', '', '## Panel', '',
+    row('An open rule', 'RULE'), 'Closed, in full in `defects/panel.md`:', '',
+    '| # | Defect | Tag |', '| --- | --- | --- |', ...index, ''].join('\n');
+  const INDEX = ['| 1 | A gated one | GATE |', '| 2 | One with a \\| in it | GEN |'];
+  const CLOSED = [row('A gated one', 'GATE'), row('One with a | in it', 'GEN', 'Not since.')];
+  const lint = (reg, rows) => {
+    fs.writeFileSync(main, reg);
+    fs.writeFileSync(closed, ['# Panel: closed defects', '', ...rows].join('\n'));
+    const r = spawnSync(process.execPath, [path.join(HERE, 'kit', 'lint-register-fields.mjs'), '--file', main], {encoding: 'utf8', env: ENV});
+    return {status: r.status, out: r.stdout + r.stderr};
+  };
+
+  const good = lint(register(INDEX), CLOSED);
+  assert.equal(good.status, 0, good.out);
+  assert.match(good.out, /3 defect\(s\): GATE 1, GEN 1, RULE 1, POINT 0/);
+
+  const bad = [
+    [register(INDEX, 4), CLOSED, /"Total defects recorded" says 4, 3 Tag row/],
+    [register(INDEX, 2, 0), CLOSED.slice(1), /the index names "panel\.md > A gated one", and defects\/ has no such row/],
+    [register(INDEX.slice(1)), CLOSED, /"panel\.md > A gated one" has no index line/],
+    [register(['| 1 | A gated one | GEN |', INDEX[1]]), CLOSED, /is GATE, its index line says GEN/],
+    [register(INDEX), [row('A gated one', 'GATE', 'Could, on a slow computer.'), CLOSED[1]], /does not answer "Again\?" with no/],
+    [register(INDEX), [row('A gated one', 'POINT'), CLOSED[1]], /is tagged POINT: it can recur/],
+  ];
+  for (const [reg, rows, re] of bad) {
+    const r = lint(reg, rows);
+    assert.equal(r.status, 1, `should fail: ${re}`);
+    assert.match(r.out, re);
+  }
+
+  // Without the folder, a register is read as it always was.
+  fs.rmSync(path.dirname(closed), {recursive: true});
+  fs.writeFileSync(main, ['- Total defects recorded: **1**', '- By tag: GATE 1, GEN 0, RULE 0, POINT 0', '- Recurrences: 0', '', '## Panel', '', row('Alone', 'GATE')].join('\n'));
+  const r = spawnSync(process.execPath, [path.join(HERE, 'kit', 'lint-register-fields.mjs'), '--file', main], {encoding: 'utf8', env: ENV});
+  assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 
 test('portability: each way out of the folder fails, a declared read or a marked line passes', () => {
