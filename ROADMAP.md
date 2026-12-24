@@ -130,3 +130,7 @@ person with those accounts.
   inside its form shows no result at all. Found 2026-12-23 in a panel with
   six such dialogs. Log an error instead, or have `check-panel` fail a
   form without the mark.
+- `check-panel --changed` looks at `gui/` and `panelCheck.watch` only, so a
+  change to a module's `view.html` or `view.js` is reported as "unchanged,
+  not re-run" and passes unchecked. Found 2026-12-24. [Watch every
+  `modules/*/view.*` by default.]
