@@ -25,7 +25,7 @@ jobs:
           # Or "26" is whichever 26 the runner already has, which can be older
           # than the floor.
           check-latest: true
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Full check
