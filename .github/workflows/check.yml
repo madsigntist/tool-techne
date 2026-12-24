@@ -22,6 +22,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node }}
+          # Or "26" is whichever 26 the runner already has, which can be older
+          # than the floor.
+          check-latest: true
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
