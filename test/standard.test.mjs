@@ -127,16 +127,25 @@ test('a node panel tool meets the standard and passes its own check, inside a pa
   const page = path.join(t.dir, 'gui', 'index.html');
   const clean = fs.readFileSync(page, 'utf8');
   const btn = (n, cls = 'btn') => Array.from({length: n}, (_, i) => `<button class="${cls}" type="button">B${i}</button>`).join('');
+  const dialog = '<dialog id="tip-dialog"><label data-tooltip="What goes here">Field <input></label></dialog>\n<!-- RUN -->';
+  const ui = path.join(t.dir, 'gui', 'panel-ui.js');
+  const uiClean = fs.readFileSync(ui, 'utf8');
+  // A tooltip outside the top layer is covered by the dialog (register 2.13).
+  const uiOld = uiClean.replace('tip.showPopover();', '').replace('tip.setAttribute("popover", "manual");', '');
+  assert.equal(uiClean.length - uiOld.length, 'tip.showPopover();tip.setAttribute("popover", "manual");'.length);
+  fs.writeFileSync(ui, uiOld);
   fs.writeFileSync(page, clean.replace(' data-pu-panel-menu', '').replace('<!-- RUN -->', [
     '<div style="width: 40rem">wide</div>',
     `<div>${btn(2, 'btn btn--primary')}</div>`,
     `<div>${btn(4)}</div>`,
     '<p style="width: 5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">A label far too long to fit</p>',
-    '<!-- RUN -->',
+    dialog,
   ].join('\n')));
   const gate = runIn(t.dir, 'scripts/check-panel.mjs');
-  fs.writeFileSync(page, clean);
+  fs.writeFileSync(ui, uiClean);
+  fs.writeFileSync(page, clean.replace('<!-- RUN -->', dialog));
   assert.equal(gate.status, 1, gate.out);
+  assert.match(gate.out, /a tooltip in dialog #tip-dialog is drawn behind it/);
   assert.match(gate.out, /at 320px: scrolls \d+px sideways/);
   assert.match(gate.out, /2 primary buttons/);
   assert.match(gate.out, /more than three peer buttons in one group/);

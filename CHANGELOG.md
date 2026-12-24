@@ -5,6 +5,10 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **Tooltips show inside dialogs** (kit `panel-ui`). They were drawn behind
+  an open dialog, so an "i" beside a field there did nothing. The panel
+  check (kit `check-panel`) now fails a dialog tooltip that cannot be seen.
+  Run `node scripts/kit.mjs sync --all`.
 - **The panel menu's button is a gear** (kit `panel-ui`). Leave the
   `data-pu-panel-menu` button empty and the kit draws the icon, its name
   and its tooltip. A button that still says "Panel" keeps its text until

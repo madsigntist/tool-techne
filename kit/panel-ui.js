@@ -26,7 +26,9 @@
  *   bubble on each control: hidden bubbles still count toward the page's
  *   width, so the page scrolled sideways at every width, and a bubble
  *   inside a control is painted over by a sticky header. Fixed adds no
- *   width and sits above everything. Escape hides it (WCAG 1.4.13).
+ *   width. It is a popover, so it opens in the browser's top layer: an
+ *   open dialog is there too, above any z-index. Escape hides it (WCAG
+ *   1.4.13).
  *   data-tooltip-pos="below" places it under the element.
  *   On a <label> or <legend>, the text moves to a small "i" beside the
  *   label, so pointing at a field to use it opens nothing, and the text
@@ -122,9 +124,9 @@
   const CSS = `
 .pu-tip {
   position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 1000;
+  inset: 0 auto auto 0;
+  margin: 0;
+  border: 0;
   max-width: min(18rem, calc(100vw - 1rem));
   padding: var(--spacing-03) var(--spacing-05);
   border-radius: var(--radius);
@@ -311,8 +313,11 @@
     if (!tip || !el.dataset.tooltip) {
       return;
     }
+    hideTip();
     tipFor = el;
     tip.textContent = el.dataset.tooltip;
+    // Opened anew each time, so it lands above a dialog opened since.
+    tip.showPopover();
     tip.classList.add("pu-tip--on");
     el.setAttribute("aria-describedby", tip.id);
     const r = el.getBoundingClientRect();
@@ -335,6 +340,9 @@
     tipFor = null;
     if (tip) {
       tip.classList.remove("pu-tip--on");
+      if (tip.matches(":popover-open")) {
+        tip.hidePopover();
+      }
     }
   }
 
@@ -584,6 +592,7 @@
     tip.className = "pu-tip";
     tip.id = "pu-tip";
     tip.setAttribute("role", "tooltip");
+    tip.setAttribute("popover", "manual");
     document.body.append(tip);
 
     menu = document.createElement("ul");

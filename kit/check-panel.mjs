@@ -12,6 +12,7 @@
  *     cuts its chosen text (checklist 11)
  *   - a form field stretched taller than its label and control
  *   - an image that drew nothing
+ *   - a tooltip in a dialog that is drawn behind it
  *
  * TOOL-KIT MODULE "check-panel". The source is tool-techne/kit/. Never
  * edit a tool's copy: edit the source, then run
@@ -297,6 +298,57 @@ async function openAll(page) {
   await page.waitForTimeout(300);
 }
 
+/**
+ * Shows the first tooltip in each dialog and compares the screen with and
+ * without it: a tooltip drawn behind the dialog changes nothing. Measured
+ * in pixels because the page reports a covered tooltip as visible. Runs
+ * last on a page: it leaves the dialogs' contents hidden.
+ * @param {!Object} page A loaded page.
+ * @param {string} what The page, for the message.
+ * @return {!Promise<!Array<string>>} What is wrong.
+ */
+async function dialogTips(page, what) {
+  const out = [];
+  for (const d of await page.$$('dialog:not([open])')) {
+    const clip = await d.evaluate(async (el) => {
+      if (!window.PanelUI || !window.PanelUI.tip) return null;
+      el.showModal();
+      const from = [...el.querySelectorAll('[data-tooltip]')].find((e) => e.getClientRects().length);
+      if (!from) return null;
+      from.scrollIntoView({block: 'center'});
+      // Text is smoothed differently over a tooltip, even a covered one, so
+      // the contents are hidden. That moves focus, and scrolling and moving
+      // focus both hide a tooltip: let them settle first.
+      for (const child of el.children) child.style.visibility = 'hidden';
+      await new Promise((done) => setTimeout(done, 300));
+      window.PanelUI.tip(from);
+      // Moved onto the dialog, and measured only there: past its edge or
+      // rounded corner a covered tooltip still shows, dimmed, through the
+      // backdrop.
+      const box = el.getBoundingClientRect();
+      const tip = document.getElementById('pu-tip');
+      tip.style.transform = `translate(${box.x}px, ${box.y}px)`;
+      const r = tip.getBoundingClientRect();
+      return {
+        x: box.x + 8,
+        y: box.y + 8,
+        width: Math.min(r.width, box.width) - 16,
+        height: Math.min(r.height, box.height) - 16,
+      };
+    });
+    if (clip) {
+      const shot = () => page.screenshot({clip, animations: 'disabled'});
+      const on = clip.width > 0 && clip.height > 0 ? await shot() : null;
+      await page.evaluate(() => window.PanelUI.hideTip());
+      if (!on || on.equals(await shot())) {
+        out.push(`${what}: a tooltip in dialog #${await d.getAttribute('id')} is drawn behind it or not at all`);
+      }
+    }
+    await d.evaluate((el) => el.close());
+  }
+  return out;
+}
+
 const tmps = [];
 const env = {...process.env, PANEL_CHECK: '1'};
 for (const [k, v] of Object.entries(cfg.env || {})) {
@@ -349,6 +401,7 @@ try {
       await openAll(page);
       fails.push(...await layout(page, what));
       fails.push(...await widths(page, what));
+      fails.push(...await dialogTips(page, what));
       loads += 1;
       await ctx.close();
     }
