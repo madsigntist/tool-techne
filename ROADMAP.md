@@ -135,3 +135,9 @@ person with those accounts.
   change to a module's `view.html` or `view.js` is reported as "unchanged,
   not re-run" and passes unchecked. Found 2026-12-24. [Watch every
   `modules/*/view.*` by default.]
+- `kit/install.mjs` copies every command over the installed one without
+  looking at it first, so an installed copy that is newer than the source
+  (edited in place, or mirrored from another device) is lost without a word.
+  Found 2026-12-24. [When the two differ and the installed copy's own edit is
+  not in the source's git history, name the file and stop, with `--force`
+  to go ahead.]
