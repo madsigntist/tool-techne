@@ -69,6 +69,10 @@ of. The code they fixed came with it.
 | 2.12 | A panel started right after its own shut down died, and only a stack trace in `panel.log` said so | Only a copy started by `/api/restart` waited for the port. One started with `--detach`, what every panel command uses, tried once, while the old panel still held it | `panel-core` waits up to 10 seconds in both cases, then says in one sentence that the port is in use. Positive-controlled in `test/standard.test.mjs`: the old `panel-core` fails it | GATE | self-review | no |
 | 2.13 | No tooltip in a dialog could be seen: pointing at the "i" beside a field did nothing | The tooltip relied on z-index. A dialog opened with showModal() sits in the browser top layer, above every z-index, so the tooltip was drawn behind it. The panel check never opened a dialog | The tooltip is a popover, opened anew each time, so it lands in the top layer above the dialog. check-panel opens each dialog and compares the screen with and without its tooltip. Positive-controlled in test/standard.test.mjs: the old behavior fails it | GATE | eye | no |
 | 2.14 | The tooltip on an "i" stayed open after the pointer left it, until a click or another hover | The code that hides a tooltip when the pointer moves off skipped the "i" on purpose, with no reason recorded, and the panel check never moved a pointer | Every tooltip closes when the pointer leaves it or the window. A click on an "i" always shows it, so a tap no longer opens and closes it at once. `check-panel` points at an "i" in each dialog and moves off. Positive-controlled in `test/standard.test.mjs`: the old condition fails it | GATE | eye | no |
+| 2.15 | On Windows a job the person stopped read as an error | Stop ends a job with `taskkill`, which leaves exit code 1, and only an empty exit code was reported as stopped. The test accepted either answer, so it recorded the fault instead of catching it | `createJobs` remembers that Stop was pressed. The panel-core test now accepts only `stopped`; the old code failed that wording | GATE | reviewer | no |
+| 2.16 | A panel form showed no result at all after its button was pressed | `notify()` returned without a word when nothing around the element had `data-notice-host`, and an open dialog's result could land in the section behind it | It falls back to the form, dialog or main it came from, and to a toast and a console error when there is none. A browser test covers each | GATE | reviewer | no |
+| 2.17 | A change to a toolkit module's view passed the panel check unread, reported as unchanged | `check-panel --changed` watched `gui/` and the tool's own list, and nothing added the module views that `loadModules()` draws | Every `modules/*/view.*` is watched. Tested by changing one after a pass | GATE | reviewer | no |
+| 2.18 | The installer replaced an installed command that was newer than its source, without a word | It copied every command over the installed one and never looked at what was there | A copy whose text is not in the tool's git is named and kept, and setup fails; `--force` replaces it. Tested, with a source edited twice between commits and a line-ending change both still installing. A folder with no git cannot tell, and installs as before | GATE | reviewer | no |
 
 ## 3. Downloads
 
@@ -136,6 +140,6 @@ Every row marked **Again?** = yes, and what that says about its tag.
 
 | | |
 | --- | --- |
-| Defects recorded | 38 |
-| Fixed by a gate or a generator | 33 |
+| Defects recorded | 42 |
+| Fixed by a gate or a generator | 37 |
 | Defect classes that recurred | 1 |

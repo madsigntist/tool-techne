@@ -137,6 +137,7 @@ export function createJobs(root) {
    */
   function stop() {
     if (!job) return false;
+    job.stopped = true;
     if (process.platform === 'win32') {
       spawn('taskkill', ['/PID', String(job.child.pid), '/T', '/F'], {stdio: 'ignore', windowsHide: true});
     } else {
@@ -184,7 +185,10 @@ export function createJobs(root) {
     };
     child.stdout.on('data', out);
     child.stderr.on('data', out);
-    child.on('close', (code) => {
+    child.on('close', (exit) => {
+      // taskkill ends a job with exit 1, like a failure (register 2.15). A
+      // job that got to its end before Stop took hold still reports 0.
+      const code = job.stopped && exit !== 0 ? null : exit;
       const secs = Math.round((Date.now() - job.started) / 1000);
       job = null;
       if (onClose) {

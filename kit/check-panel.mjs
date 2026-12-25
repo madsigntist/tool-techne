@@ -46,7 +46,8 @@
  *             "page": "/?client={}"} loads the url, takes each value at
  *            pick (dots, with * for every item of a list) and adds page
  *            with {} replaced by it, URL-encoded
- *   watch    files beyond gui/ the panel draws from, for --changed
+ *   watch    files beyond gui/ and the modules' views the panel draws
+ *            from, for --changed
  *
  * Exempt from the button rules: dialogs and notifications (they may have
  * their own primary), and groups that are not peer actions: nav,
@@ -56,9 +57,9 @@
  *
  * Usage:
  *   node scripts/check-panel.mjs            every page
- *   node scripts/check-panel.mjs --changed  only when gui/, a watch file or
- *                                           tool.json changed since the last
- *                                           pass, or a page is new (what
+ *   node scripts/check-panel.mjs --changed  only when gui/, a module's view,
+ *                                           a watch file or tool.json
+ *                                           changed since the last pass, or a page is new (what
  *                                           scripts/check.mjs runs)
  *
  * Exits 1 on any finding, or when Playwright is not installed.
@@ -95,7 +96,14 @@ function provenPages() {
     return null;
   }
   if (lines[0] !== 'PASS') return null;
+  // A toolkit's views are drawn in the panel too (register 2.17).
+  const modules = path.join(ROOT, 'modules');
+  const views = !fs.existsSync(modules) ? [] : fs.readdirSync(modules, {withFileTypes: true})
+    .filter((d) => d.isDirectory())
+    .flatMap((d) => fs.readdirSync(path.join(modules, d.name))
+      .filter((f) => /^view\.(html|css|js|mjs)$/.test(f)).map((f) => path.join('modules', d.name, f)));
   const watched = [
+    ...views,
     ...fs.readdirSync(path.join(ROOT, 'gui')).filter((f) => /\.(html|css|js|mjs)$/.test(f)).map((f) => path.join('gui', f)),
     ...(Array.isArray(cfg.watch) ? cfg.watch : []),
     'tool.json',

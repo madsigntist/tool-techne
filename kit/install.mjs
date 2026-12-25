@@ -18,6 +18,8 @@
  *   node scripts/install.mjs --scope user     commands somewhere else:
  *                                             tool, parent, user or none
  *   node scripts/install.mjs --check          report only, change nothing
+ *   node scripts/install.mjs --force          replace an installed command
+ *                                             even if it was edited in place
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,6 +29,7 @@ import {fileURLToPath} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHECK = process.argv.includes('--check');
+const FORCE = process.argv.includes('--force');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'tool.json'), 'utf8'));
 const pkgPath = path.join(ROOT, 'package.json');
 const pkg = fs.existsSync(pkgPath) ? JSON.parse(fs.readFileSync(pkgPath, 'utf8')) : {};
@@ -169,6 +172,37 @@ function pythonSteps() {
   step(pip.status === 0, `${reqs.length} Python package(s) installed in .venv/`, 'pip install failed. Read the output above.');
 }
 
+/**
+ * Runs git on one command's text, line endings settled as git stores them.
+ * @param {string} name The command's file name.
+ * @param {string} text Its text.
+ * @param {!Array<string>} more More flags.
+ * @return {string} The text's git ID, or '' when git cannot say.
+ */
+function blobOf(name, text, more = []) {
+  const r = spawnSync('git', ['hash-object', ...more, '--stdin', '--path', `commands/${name}`],
+      {cwd: ROOT, input: text, encoding: 'utf8', windowsHide: true});
+  return r.status === 0 ? r.stdout.trim() : '';
+}
+
+/**
+ * Whether an installed command holds text found nowhere else: not the
+ * source's, and never stored in this tool's git. Someone edited it in place,
+ * or another device sent it. Without git nothing can be told, so no.
+ * @param {string} dest The folder of installed commands.
+ * @param {string} name The command's file name.
+ * @return {boolean} Whether replacing it would lose that text.
+ */
+function editedInPlace(dest, name) {
+  const file = path.join(dest, name);
+  if (!fs.existsSync(path.join(ROOT, '.git')) || !fs.existsSync(file)) return false;
+  const text = fs.readFileSync(file, 'utf8');
+  const plain = (s) => s.replace(/\r\n/g, '\n');
+  if (plain(text) === plain(fs.readFileSync(path.join(ROOT, 'commands', name), 'utf8'))) return false;
+  const id = blobOf(name, text);
+  return Boolean(id) && spawnSync('git', ['cat-file', '-e', id], {cwd: ROOT, windowsHide: true}).status !== 0;
+}
+
 // Slash commands: commands/ is the source, every other copy is installed.
 const src = path.join(ROOT, 'commands');
 const files = fs.existsSync(src) ? fs.readdirSync(src).filter((f) => f.endsWith('.md')) : [];
@@ -190,9 +224,20 @@ if (!dests) {
         return false;
       }
     });
+    const edited = FORCE ? [] : files.filter((f) => editedInPlace(dest, f));
+    if (edited.length) {
+      step(false, `${edited.join(', ')} in ${dest} edited there, not in commands/`,
+          'Nothing in that folder was replaced. Copy the edit into commands/, or lose it with --force.');
+      continue;
+    }
     if (!CHECK) {
       fs.mkdirSync(dest, {recursive: true});
-      files.forEach((f) => fs.copyFileSync(path.join(src, f), path.join(dest, f)));
+      files.forEach((f) => {
+        fs.copyFileSync(path.join(src, f), path.join(dest, f));
+        // Kept in git's store, so a source edited again before it is
+        // committed does not make this copy look edited in place.
+        if (fs.existsSync(path.join(ROOT, '.git'))) blobOf(f, fs.readFileSync(path.join(src, f), 'utf8'), ['-w']);
+      });
     }
     step(CHECK ? same : true, `${files.length} slash command(s) in ${dest}`,
         `Out of date. Run: node scripts/install.mjs --scope ${scope}`);

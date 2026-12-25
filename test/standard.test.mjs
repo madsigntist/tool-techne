@@ -163,6 +163,54 @@ test('a node panel tool meets the standard and passes its own check, inside a pa
   const skip = runIn(t.dir, 'scripts/check-panel.mjs', '--changed');
   assert.equal(skip.status, 0, skip.out);
   assert.match(skip.out, /unchanged since the last full check/);
+  // A module's view changed after the pass is checked again (register 2.17).
+  const view = path.join(t.dir, 'modules', 'demo', 'view.html');
+  fs.mkdirSync(path.dirname(view), {recursive: true});
+  fs.writeFileSync(view, '<p>Demo</p>\n');
+  const late = new Date(Date.now() + 5000);
+  fs.utimesSync(view, late, late);
+  const moved = runIn(t.dir, 'scripts/check-panel.mjs', '--changed');
+  assert.match(moved.out, /PASS +\d+ page loads/);
+});
+
+test('panel-feedback: a result shows in the form it came from, and never nowhere', async (ctx) => {
+  let chromium;
+  try {
+    ({chromium} = await import('playwright'));
+  } catch {
+    ctx.skip('Playwright is not installed here');
+    return;
+  }
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await page.setContent('<section id="s"><button id="plain">A</button><dialog id="d"><form id="f"><button id="b">B</button></form></dialog></section>');
+    await page.addScriptTag({path: path.join(HERE, 'kit', 'panel-feedback.js')});
+    const said = await page.evaluate(() => {
+      const say = (at, title) => window.PanelFeedback.notify(at, {kind: 'error', title});
+      say(document.getElementById('plain'), 'in section');
+      document.getElementById('d').showModal();
+      say(document.getElementById('f'), 'in form');
+      say(null, 'log only');
+      const quiet = !document.querySelector('.fb-toast');
+      say(document.createElement('p'), 'homeless');
+      return {
+        quiet,
+        section: document.querySelector('#s > .fb-notices')?.textContent,
+        form: document.querySelector('#f > .fb-notices')?.textContent,
+        toast: document.querySelector('.fb-toast')?.textContent,
+      };
+    });
+    assert.match(said.section, /in section/);
+    assert.match(said.form ?? '', /in form/);
+    assert.equal(said.quiet, true, 'null means the log only');
+    assert.match(said.toast ?? '', /homeless/);
+    assert.match(errors.join('\n'), /nowhere to show it/);
+  } finally {
+    await browser.close();
+  }
 });
 
 test('stacks: a profile the stack does not support is refused, by the scaffolder and the check', () => {
@@ -277,6 +325,22 @@ test('each broken part is caught', () => {
   assert.ok(hasFail(checkTool(t.dir), /installed command\(s\) in .*differ/));
   assert.equal(runIn(t.dir, 'scripts/install.mjs').status, 0);
   assert.deepEqual(checkTool(t.dir).fails, []);
+
+  // The source edited twice with no commit between still installs. A copy
+  // edited in place is named and kept, until --force (register 2.18).
+  const installed = path.join(t.dir, '.claude', 'commands', 'dc-run.md');
+  fs.writeFileSync(cmdSrc, 'v2\n');
+  assert.equal(runIn(t.dir, 'scripts/install.mjs').status, 0);
+  assert.equal(fs.readFileSync(installed, 'utf8'), 'v2\n');
+  fs.writeFileSync(installed, 'v2\r\n');
+  assert.equal(runIn(t.dir, 'scripts/install.mjs').status, 0, 'line endings alone are not an edit');
+  fs.writeFileSync(installed, 'v2, better\n');
+  const kept = runIn(t.dir, 'scripts/install.mjs');
+  assert.equal(kept.status, 1);
+  assert.match(kept.out, /dc-run\.md in .* edited there/);
+  assert.equal(fs.readFileSync(installed, 'utf8'), 'v2, better\n');
+  assert.equal(runIn(t.dir, 'scripts/install.mjs', '--force').status, 0);
+  assert.equal(fs.readFileSync(installed, 'utf8'), 'v2\n');
 
   // A command without the prefix.
   fs.writeFileSync(path.join(t.dir, 'commands', 'other.md'), 'x\n');
@@ -1341,8 +1405,8 @@ test('panel-core: refuses other hosts and origins, runs one job', async () => {
     await new Promise((r) => setTimeout(r, 500));
     assert.equal((await req('POST', '/api/run', {}, JSON.stringify({action: 'status'}))).status, 409, 'one job at a time');
     assert.equal(JSON.parse((await req('POST', '/api/stop')).body).stopped, true);
-    // Windows taskkill /F ends it with code 1; elsewhere SIGTERM ends it with no code.
-    assert.match((await waiting).body, /\[exit (stopped|1),/);
+    // Windows taskkill /F ends it with code 1, which is not a failure (register 2.15).
+    assert.match((await waiting).body, /\[exit stopped,/);
     assert.ok(Date.now() - started < 15_000, 'Stop ended the job, not its own timer');
   } finally {
     await req('POST', '/api/shutdown');

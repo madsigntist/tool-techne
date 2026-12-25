@@ -18,7 +18,9 @@
  *   notify(where, {kind, title, text?, details?})
  *                         The result of what the person just did, shown
  *                         in the section they did it in (the closest
- *                         [data-notice-host], else <section>). kind is
+ *                         [data-notice-host], else <section>, else the
+ *                         form or dialog it is in, else <main>; null
+ *                         logs it and shows nothing). kind is
  *                         error, success, info or warning. Replaces that
  *                         section's last one; stays until closed. Raw
  *                         output goes behind Details.
@@ -279,9 +281,14 @@
    * @return {?HTMLElement} The section's notices box, made if missing.
    */
   function noticesOf(where) {
-    const host = where && where.closest
+    let host = where && where.closest
       ? where.closest("[data-notice-host], section")
       : null;
+    // A section around an open dialog is behind it, where nobody can read.
+    const dialog = where && where.closest && where.closest("dialog[open]");
+    if (where && where.closest && (!host || (dialog && !dialog.contains(host)))) {
+      host = where.closest("form, dialog, main");
+    }
     if (!host) {
       return null;
     }
@@ -313,7 +320,13 @@
   function notify(where, n) {
     log(`${n.title}. ${n.text || ""}`.trim());
     const box = noticesOf(where);
+    if (!where) {
+      return; // Asked for the log only.
+    }
     if (!box) {
+      // Said somewhere rather than nowhere (register 2.16).
+      console.error("notify: nowhere to show it. Pass an element that is on the page.", n);
+      toast(`${n.title}. ${n.text || ""}`.trim());
       return;
     }
     const item = notification(n);

@@ -117,27 +117,8 @@ person with those accounts.
 
 ## Known gaps
 
-- **On Windows a job the person stops reads as an error, not as stopped**
-  (`panel-core` `createJobs`): `taskkill` ends it with exit 1, and only a
-  null exit code is reported as `stopped`. Every panel is affected. Found
-  2026-12-23. [Remember that `stop()` was called, and report that.]
 - The `app` profile has no scaffold beyond empty `core/`, `modules/` and
   `deploy/`.
 - The guard and the setup hook are Claude Code only. The pre-commit hook
   covers secrets for every assistant.
 - The pointer files' effect in Gemini CLI and Copilot is not yet verified.
-- `panel-feedback`: `notify(where)` returns quietly when nothing at or
-  around `where` has `data-notice-host`, so a panel that marks an element
-  inside its form shows no result at all. Found 2026-12-23 in a panel with
-  six such dialogs. Log an error instead, or have `check-panel` fail a
-  form without the mark.
-- `check-panel --changed` looks at `gui/` and `panelCheck.watch` only, so a
-  change to a module's `view.html` or `view.js` is reported as "unchanged,
-  not re-run" and passes unchecked. Found 2026-12-24. [Watch every
-  `modules/*/view.*` by default.]
-- `kit/install.mjs` copies every command over the installed one without
-  looking at it first, so an installed copy that is newer than the source
-  (edited in place, or mirrored from another device) is lost without a word.
-  Found 2026-12-24. [When the two differ and the installed copy's own edit is
-  not in the source's git history, name the file and stop, with `--force`
-  to go ahead.]
