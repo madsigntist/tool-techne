@@ -223,6 +223,17 @@
   gap: var(--spacing-03);
   font-weight: 600;
 }
+/* Header chrome reads as part of the frame, not as an action: the text
+   color, never the accent, whatever button class the page gives it. */
+.btn[data-pu-view-menu],
+.btn[data-pu-panel-menu] {
+  border-color: var(--border-subtle-01);
+  color: var(--text-primary);
+}
+.btn[data-pu-view-menu]:hover,
+.btn[data-pu-panel-menu]:hover {
+  color: var(--text-primary);
+}
 [data-pu-view-menu][hidden],
 [data-pu-view][hidden] {
   display: none;
