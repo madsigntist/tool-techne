@@ -5,6 +5,9 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **New tools start on the current GitHub Actions**: `checkout`,
+  `setup-node` and `setup-python` 7. A tool you already have gets the same
+  updates as Dependabot pull requests: merge each when its checks pass.
 - **Node.js 26.15.1 is the minimum**, for tool-techne and for new tools.
   Node 26 before that release has a critical flaw (CVE-2026-143945). A tool
   you already have keeps its own minimum: to raise it, change `.nvmrc` and

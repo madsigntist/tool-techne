@@ -22,23 +22,23 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # The Node.js the tool pins, or the oldest tool-techne supports.
       - name: Node.js from .nvmrc
         if: hashFiles('.nvmrc') != ''
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Node.js 26.15.1
         if: hashFiles('.nvmrc') == ''
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 26.15.1
 
       - name: Python from .python-version
         if: hashFiles('.python-version') != ''
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version-file: .python-version
 
