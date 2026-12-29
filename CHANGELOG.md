@@ -5,6 +5,14 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **The standard has a "Safe by design" section** (9c): what a tool may do
+  to the computer it runs on, and which parts are checked.
+- **The portability lint stops code that takes more power than it needs**
+  (kit `lint-portability`): PowerShell that skips its script policy, hides
+  its window or runs an encoded command, and code that presses keys or
+  takes over windows. Security software can take it for malware and delete
+  a tool's files. Find a plainer way, or mark the line `portability-ok`
+  and say who allowed it.
 - **A Dependabot pull request runs each check once, not twice**, in new
   tools: private repositories have limited free minutes on GitHub. For a
   tool you already have, copy the `on:` block from

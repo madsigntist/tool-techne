@@ -116,7 +116,7 @@ replaces it.
 | `check-panel` | `scripts/check-panel.mjs` | the UI standard's checklist in a browser: sideways scroll at 9 widths in light and dark, script errors, one primary, groups over three, text cut short, no panel menu; `scripts/check.mjs` runs it. Pages to load go in `tool.json` `panelCheck` | in new panels |
 | `release` | `scripts/release.mjs` | a ZIP of the tool, verified to work on its own, and publishing it | in new tools |
 | `brief` | `scripts/brief.mjs` | the start of a session in one page: ROADMAP's first section, the decision count, the register's index and the rows that can recur, sizes against budget | in new tools |
-| `lint-portability` | `scripts/lint-portability.mjs` | no code depends on a file outside the folder: a climb above the root, a `../` path, a hardcoded home folder. Declared `reads` pass; `scripts/check.mjs` runs it, `--quick` too | from standard 3 |
+| `lint-portability` | `scripts/lint-portability.mjs` | no code depends on a file outside the folder: a climb above the root, a `../` path, a hardcoded home folder. Nor takes more power than it needs (9c). Declared `reads` pass; `scripts/check.mjs` runs it, `--quick` too | from standard 3 |
 | `check-colors` | `scripts/check-colors.mjs` | a panel's color values stay in its token block, and no token is used that nothing defines; the tools check runs it too | in new panels |
 
 The kit is written in Node.js whatever the tool's stack, so tool-techne
@@ -304,6 +304,33 @@ after it was added stays in the tool until someone notices.
   updates, which open a fix the day an advisory is published. Not
   checked: they are repository settings. A tool not published through it
   turns them on in the repo's Settings > Code security.
+
+### 9c. Safe by design
+
+Ask of every feature: if this goes wrong, or someone misuses it, how much
+can it damage? The language matters little: Node, Bash, Python and
+PowerShell all run with the person's full permissions.
+
+- **Least power.** Use the plainest way that does the job. A folder is
+  chosen from a list the page draws, not by a script that compiles code
+  and presses keys. No hidden or encoded PowerShell, no key presses, no
+  taking over windows. **Checked** (`lint-portability`).
+- **Input is not trusted.** Check every path, address and file before it is
+  used, on the server and not only in the page. A value is passed as its
+  own argument, never put into a command's text. A path that must stay in
+  a folder is resolved, then checked against that folder.
+- **Only the person can drive it.** A panel uses the kit's `localOnly()`
+  on every request. An app on a network needs a sign-in.
+- **Secrets stay in `.env`**: never in git, a log, an address or a backup.
+  **Checked** for git (section 9).
+- **Mistakes can be undone.** Preview first. Ask before deleting or
+  publishing. Write a new file, then swap it in. Data git does not keep
+  has a backup, and a restore from it has been tried.
+- **Few packages, kept current.** Each one runs with the same permissions
+  (sections 9a and 9b).
+
+A tool that security software stops is not fixed by disguising it. Remove
+the behavior, or have whoever manages the computer allow it.
 
 ### 10. Runtime pinned
 
