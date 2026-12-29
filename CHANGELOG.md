@@ -5,6 +5,10 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **A Dependabot pull request runs each check once, not twice**, in new
+  tools: private repositories have limited free minutes on GitHub. For a
+  tool you already have, copy the `on:` block from
+  `skeleton/core/.github/workflows/` into its two workflows.
 - **New tools start on the current GitHub Actions**: `checkout`,
   `setup-node` and `setup-python` 7. A tool you already have gets the same
   updates as Dependabot pull requests: merge each when its checks pass.

@@ -16,6 +16,10 @@ name: security
 
 on:
   push:
+    # Dependabot opens a pull request for each branch it pushes, so the run
+    # below already covers it. Two runs would use twice the free minutes.
+    branches-ignore:
+      - 'dependabot/**'
   pull_request:
 
 # Read-only token, and no repository secrets: neither check needs one.
