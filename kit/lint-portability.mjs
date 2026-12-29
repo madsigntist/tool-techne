@@ -1,5 +1,6 @@
 /**
- * Fails when code in this tool depends on a file outside its folder.
+ * Fails when code in this tool depends on a file outside its folder, or
+ * takes more power over the computer than a tool needs.
  *
  * TOOL-KIT MODULE "lint-portability". The source is tool-techne/kit/. Never
  * edit a tool's copy: edit the source, then run
@@ -24,6 +25,11 @@
  *     from the tool's root, so it resolves outside it
  *   - a hardcoded home folder: 'C:\Users\name\...', '/home/name/...',
  *     '/c/Users/name/...' (Git Bash)
+ *
+ *   - PowerShell that skips its script policy, hides its window or runs an
+ *     encoded command, and code that calls Windows directly to press keys
+ *     or take over windows (standard, "Safe by design"). Security software
+ *     can take it for malware, stop the tool and delete files it wrote.
  *
  * Test files (under test/ or tests/, or named *.test.*, *.spec.* or
  * test-*) are held to the first two only: a ../ or home-folder string in a
@@ -100,6 +106,9 @@ const HOME = /(?<!placeholder=)(['"`])(?:[A-Za-z]:[\\/]{1,2}(?:Users|home|Docume
 const PATH_CALL = /\b(?:join|resolve|normpath|abspath|readFileSync|readFile|existsSync|statSync|readdirSync|createReadStream|copyFileSync|open|Path|Join-Path|Get-Content|Test-Path)\s*\(/;
 const TEST_FILE = /(?:^|\/)(?:tests?|__tests__)\/|(?:^|\/)test-[^/]*$|\.(?:test|spec)\.[^/]+$/;
 
+// portability-ok: these are the words it looks for
+const OVERREACH = /-ExecutionPolicy\b|-EncodedCommand\b|-WindowStyle['"`,\s]+Hidden\b|\bDllImport\b|\bkeybd_event\b|\bSendKeys\b/i;
+
 /**
  * @param {string} line One line of code, comments already dropped.
  * @param {number} depth How many folders below the root its file sits.
@@ -131,6 +140,7 @@ function escapeOf(line, depth, isTest) {
     return n - 1 > depth ? '__file__ dirnames climb past the root' : null;
   }
   if (isTest) return null;
+  if (OVERREACH.test(line)) return 'more power than a tool needs, and may be taken for malware';
   if (HOME.test(line)) return 'hardcoded home folder';
   if (PATH_CALL.test(line) && [...line.matchAll(DOTDOT_STR)].some((m) => ups(m[2]) >= 1)) {
     return 'a ../ path, which resolves outside the root';
@@ -203,11 +213,13 @@ for (const r of noWhy) {
 }
 
 if (bad.length) {
-  console.log(`  ${bad.length} undeclared escape(s):\n`);
+  console.log(`  ${bad.length} problem(s):\n`);
   for (const f of bad) console.log(`    ${f.rel}:${f.line}  ${f.why}\n      ${f.text}`);
   console.log('\nCopy what it needs into the folder (tool.json "vendored"), or make');
   console.log('the dependency soft (an override flag and a clear message, or a clean');
   console.log('skip) and declare it in tool.json "reads" with "by" and "why".');
+  console.log('Code with more power than it needs: find a plainer way, or mark the');
+  console.log('line portability-ok and say who allowed it.');
   console.log('\nFAIL  this folder does not work on its own');
   process.exit(1);
 }
