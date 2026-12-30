@@ -11,8 +11,9 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
   names the concept, gives the best alternative and says what would make
   you switch. The guided start runs it before the folder is made, and
   `guides/build-a-feature.md` checks every feature against its list. The
-  check warns about an `app` with no design written down. For a tool you
-  already have, run `node scripts/upgrade.mjs <tool>`.
+  guide also covers new tool or part of an old one, and what modules may do
+  and share. The check warns about an `app` with no design written down.
+  For a tool you already have, run `node scripts/upgrade.mjs <tool>`.
 - **A panel takes changes only from its own page** (kit `panel-core`). A
   page on another port of the same computer could run its actions. Run
   `node scripts/kit.mjs sync <tool>` for each tool with a panel, then

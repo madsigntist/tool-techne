@@ -13,24 +13,47 @@ hand over a list and ask them to pick.
 
 ## When the tool starts
 
+### 0. Look at what they already have
+
+Before asking anything:
+
+- **Is it a new tool, or part of one they have?** Search for the whole idea
+  (`node tool-techne/scripts/overlap.mjs "<words>"`), then for each main
+  part on its own, and look for the idea in each tool's ROADMAP: planned
+  work is not in the search. Make it a new tool when different people use
+  it, it holds more private or less private things, or it must keep running
+  when the other stops. Otherwise add to the one they have.
+- **Which of their tools already solved part of this?** One that is the same
+  kind (`profile` in `tool.json`) often settles where it runs, backup and
+  sign-in, even when its job is different.
+
+Say what you found. If the search and their request answer most of the
+questions below, show a draft design with your assumptions and ask the rest
+along with it.
+
 ### 1. Ask about the job, not the technology
 
-Skip what they already answered. Ask the rest together, in plain words.
+Skip what they already answered. Ask the rest together, in plain words, each
+with the answer you will assume if they have no preference.
 
 **Every tool**, two questions:
 
-1. What must it remember after you close it, and roughly how much?
+1. What must it remember after you close it, and roughly how much? What
+   might it hold in a year that it does not now, such as photos or video?
 2. What would go wrong if it stopped working, or lost what it saved? Would
    losing the last day be all right?
 
 **Also ask these** if it runs all the time, someone else will use it, it is
 reached over a network, or it holds anything private:
 
-3. Who uses it, and can they all see and change everything?
-4. Which devices do you use it on, and where? Is any of them not yours, like
-   a work computer? (Private data on it may need the owner's permission.)
+3. Who uses it, and can they all see and change everything? Is any of them
+   a child, without an email address, or sharing a device?
+4. Which devices is it used on, and where: only at home, or away too? Is any
+   of them not yours, like a work computer? (Private data on it may need the
+   owner's permission.)
 5. What is private in it: customers, money, health, passwords?
-6. What does it connect to: email, payments, a calendar, another tool?
+6. What does it connect to: email, payments, a calendar, another tool? For
+   each, which side starts, and what may it read or change?
 7. What can it cost each month, and who looks after it when it breaks?
 
 "I don't know" is an answer. Take the cheapest choice that is easy to undo,
@@ -68,6 +91,22 @@ out, and moving to a new version.
 - **An answer that raises a new question**: say what you assume, and ask it
   along with the yes.
 
+**If it will have modules**, also settle these:
+
+- **What a module may do, and may not.** A good start: it has its own
+  records, its own screen and its own addresses. It does not sign people in,
+  read another module's records or load another module's code.
+- **How modules share.** A module asks another through a function that one
+  offers, and the request says who is asking. What every module needs, such
+  as the list of people, belongs to the core.
+- **What happens when one is removed.** The rest still starts, and its
+  records stay until someone deletes them on purpose. Plan a test that
+  starts the tool without each module in turn.
+- **If people see different things**, plan a test for each module where one
+  person asks for another's records and is refused.
+- **Which module first.** The one used most often that also needs the
+  hardest shared parts, so those are proven early. Not the easiest.
+
 ### 3. Draw it
 
 Show the parts and how the data moves, small enough to read at a glance:
@@ -97,6 +136,10 @@ Wait for the person's yes. One yes covers everything shown. Then:
 
 - **ROADMAP.md, Known gaps**: anything assumed or not checked.
 - **SECURITY.md**, if it has one: any new outside service or private data.
+
+**No folder yet?** If the work will take more than one session, save the
+design in the plan ([plan-a-long-feature.md](plan-a-long-feature.md)) and
+move it into these files when the folder exists.
 
 If the AI chose because the person asked it to, end the line with "Chosen
 by the AI".

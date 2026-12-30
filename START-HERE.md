@@ -187,7 +187,7 @@ same job is twice the upkeep.
 
 **Then ask the design questions.** Open
 `skeleton/core/guides/design-choices.md` and follow "When the tool starts",
-steps 1 to 3. A page or a few commands gets two questions. A tool that runs
+steps 0 to 3. A page or a few commands gets two questions. A tool that runs
 in the background, is shared, is reached over a network or holds anything
 private gets them all.
 
