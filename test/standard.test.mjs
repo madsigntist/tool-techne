@@ -1391,13 +1391,30 @@ test('panel-core: refuses other hosts and origins, runs one job', async () => {
     const r = http.request({host: '127.0.0.1', port, method, path: p, headers}, (res) => {
       let s = '';
       res.on('data', (d) => (s += d));
-      res.on('end', () => resolve({status: res.statusCode, body: s}));
+      res.on('end', () => resolve({status: res.statusCode, body: s, headers: res.headers}));
     });
     r.end(body);
   });
   try {
     assert.equal((await req('GET', '/api/state', {Host: 'evil.example'})).status, 403);
     assert.equal((await req('POST', '/api/run', {Origin: 'http://evil.example'}, '{}')).status, 403);
+    // Another port on this computer is another site (register 9.1).
+    const status = JSON.stringify({action: 'status'});
+    for (const Origin of [`http://localhost:${port + 1}`, 'http://localhost', 'null', `https://localhost:${port}`]) {
+      assert.equal((await req('POST', '/api/run', {Host: `localhost:${port}`, Origin}, status)).status, 403, Origin);
+    }
+    for (const host of ['localhost', '127.0.0.1']) {
+      const own = {Host: `${host}:${port}`, Origin: `http://${host}:${port}`};
+      assert.equal((await req('POST', '/api/run', own, status)).status, 200, 'the panel\'s own page');
+    }
+    const {headers} = await req('GET', '/');
+    assert.equal(headers['x-frame-options'], 'SAMEORIGIN');
+    assert.equal(headers['x-content-type-options'], 'nosniff');
+    // Names every object has are not actions, and never end the panel (9.2).
+    for (const action of ['toString', 'constructor', 'hasOwnProperty', '__proto__']) {
+      assert.equal((await req('POST', '/api/run', {}, JSON.stringify({action}))).status, 400, action);
+    }
+    assert.equal((await req('GET', '/api/state')).status, 200, 'the panel is still up');
     assert.equal((await req('POST', '/api/run', {}, JSON.stringify({action: 'status', record: '../x'}))).status, 400);
     const ok = await req('POST', '/api/run', {}, JSON.stringify({action: 'status', record: 'acme'}));
     assert.match(ok.body, /acme: 0 file\(s\)[\s\S]*\[exit 0/);

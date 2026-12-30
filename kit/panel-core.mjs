@@ -69,13 +69,25 @@ export function send(res, code, obj) {
 }
 
 /**
- * Refuses a request from anywhere but this machine. Call first in the
- * request handler; when it returns false the response is already sent.
+ * Refuses a request from anywhere but this machine, and a change from any
+ * page but this panel's own. Call first in the request handler; when it
+ * returns false the response is already sent.
+ *
+ * Another port on this computer is another site: a page there, such as one
+ * another tool previews, could run this panel's actions (register 9.1). A
+ * request with no Origin is not a browser page's (curl, a script), and
+ * passes.
  * @param {!http.IncomingMessage} req Request.
  * @param {!http.ServerResponse} res Response.
+ * @param {{framed: (boolean|undefined)}=} opts framed: true only for a
+ *     server whose pages a page on another port shows in a frame.
  * @return {boolean} Whether the request may go on.
  */
-export function localOnly(req, res) {
+export function localOnly(req, res, {framed = false} = {}) {
+  // No other site may show the panel in a frame and have its buttons
+  // pressed unseen, and a file is only ever what its type says.
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (!framed) res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   // A page on another site that resolves its own hostname to 127.0.0.1
   // still sends its own Host header, and is refused here.
   const host = (req.headers.host || '').split(':')[0];
@@ -83,12 +95,10 @@ export function localOnly(req, res) {
     send(res, 403, {error: 'localhost only'});
     return false;
   }
-  if (req.method === 'POST') {
-    const origin = req.headers.origin || '';
-    if (origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
-      send(res, 403, {error: 'cross-origin request refused'});
-      return false;
-    }
+  const {origin} = req.headers;
+  if (!['GET', 'HEAD'].includes(req.method) && origin && origin !== `http://${req.headers.host}`) {
+    send(res, 403, {error: 'cross-origin request refused'});
+    return false;
   }
   return true;
 }
@@ -166,6 +176,10 @@ export function createJobs(root) {
       send(res, 409, {error: `already running: ${job.label}. Wait, or press Stop.`});
       return false;
     }
+    // An action named for something every object has (toString) builds no
+    // list. Refused before the answer starts: after it, the error ended the
+    // panel (register 9.2).
+    if (!Array.isArray(argv) || !argv.every((a) => typeof a === 'string')) throw new Error('unknown action');
     res.writeHead(200, {'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache'});
     res.write(`$ node ${argv.join(' ')}\n\n`);
     // Its own process group off Windows, so Stop can end everything it starts.

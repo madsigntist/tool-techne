@@ -5,6 +5,17 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **A panel takes changes only from its own page** (kit `panel-core`). A
+  page on another port of the same computer could run its actions. Run
+  `node scripts/kit.mjs sync <tool>` for each tool with a panel, then
+  restart the panel. A server whose pages are framed by a page on another
+  port passes `localOnly(req, res, {framed: true})`.
+- **New kit module `public-address`**, for a tool that reads websites. A
+  site can no longer send the tool to this computer or its network by an
+  address, a name or a redirect. Add it to `tool.json` `kit`, then run
+  `node scripts/kit.mjs sync <tool>`.
+- **A panel cannot be shown inside another site**, and a request for an
+  action that does not exist can no longer end it (kit `panel-core`).
 - **The standard has a "Safe by design" section** (9c): what a tool may do
   to the computer it runs on, and which parts are checked.
 - **The portability lint stops code that takes more power than it needs**

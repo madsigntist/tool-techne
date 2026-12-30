@@ -117,6 +117,7 @@ replaces it.
 | `release` | `scripts/release.mjs` | a ZIP of the tool, verified to work on its own, and publishing it | in new tools |
 | `brief` | `scripts/brief.mjs` | the start of a session in one page: ROADMAP's first section, the decision count, the register's index and the rows that can recur, sizes against budget | in new tools |
 | `lint-portability` | `scripts/lint-portability.mjs` | no code depends on a file outside the folder: a climb above the root, a `../` path, a hardcoded home folder. Nor takes more power than it needs (9c). Declared `reads` pass; `scripts/check.mjs` runs it, `--quick` too | from standard 3 |
+| `public-address` | `lib/public-address.mjs` | reading other people's websites: refuses an address, a name or a redirect that leads to this computer or its network, with a size and time limit, and a proxy that holds a browser to the same (9c) | |
 | `check-colors` | `scripts/check-colors.mjs` | a panel's color values stay in its token block, and no token is used that nothing defines; the tools check runs it too | in new panels |
 
 The kit is written in Node.js whatever the tool's stack, so tool-techne
@@ -318,9 +319,14 @@ PowerShell all run with the person's full permissions.
 - **Input is not trusted.** Check every path, address and file before it is
   used, on the server and not only in the page. A value is passed as its
   own argument, never put into a command's text. A path that must stay in
-  a folder is resolved, then checked against that folder.
+  a folder is resolved, then checked against that folder. A web address the
+  tool opens is checked at every redirect, and where its name leads (kit
+  `public-address`).
+- **A page from someone else is opened in a sandboxed browser.** Playwright
+  starts Chromium with its sandbox off: pass `chromiumSandbox: true`.
 - **Only the person can drive it.** A panel uses the kit's `localOnly()`
-  on every request. An app on a network needs a sign-in.
+  on every request: it refuses other computers, and a change from any page
+  but the panel's own. An app on a network needs a sign-in.
 - **Secrets stay in `.env`**: never in git, a log, an address or a backup.
   **Checked** for git (section 9).
 - **Mistakes can be undone.** Preview first. Ask before deleting or

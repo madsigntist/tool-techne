@@ -125,6 +125,15 @@ place it had to guess.
 
 ---
 
+## 9. What may drive a panel
+
+| # | Problem | Root cause | Fix | Tag | Found by | Again? |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9.1 | A page on any other port of the same computer could run every action of every panel: start a job, change data, shut it down | `localOnly()` checked that a POST came from `localhost`, not from the panel's own port. To a browser another port is another site, but the check read them as one. One tool had fixed its own copy of the rule and the kit was never changed | The `Origin` must be the address the request was sent to, for every method that can change something. The panel test sends one from the next port and expects 403; positive-controlled 2026-12-30 by putting the old rule back | GATE | reviewer | no |
+| 9.2 | Asking a panel to run an action called `toString` ended the panel | The action list is a plain object, so a name every object has was found in it, and the text it built failed after the answer had started, where nothing could catch it | `createJobs().start()` refuses anything but a list of texts before it answers. The panel test asks for four such names and expects 400 and a panel still up; positive-controlled 2026-12-30 | GATE | reviewer | no |
+
+---
+
 ## Recurrence audit
 
 Every row marked **Again?** = yes, and what that says about its tag.
@@ -140,6 +149,6 @@ Every row marked **Again?** = yes, and what that says about its tag.
 
 | | |
 | --- | --- |
-| Defects recorded | 42 |
-| Fixed by a gate or a generator | 37 |
+| Defects recorded | 44 |
+| Fixed by a gate or a generator | 39 |
 | Defect classes that recurred | 1 |
