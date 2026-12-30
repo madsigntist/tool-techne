@@ -10,7 +10,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
-export const STANDARD = 3;
+export const STANDARD = 4;
 export const INSTALL_SCOPES = ['tool', 'parent', 'user', 'none'];
 // Each tool with a port (a panel or an app) owns a hundred of ports (4900 to
 // 4999, then 5100 to 5199...): an app can add services beside its main
@@ -52,6 +52,21 @@ export function splitDecisions(text) {
     working: [...lines.slice(0, start), ...lines.slice(end)].join('\n'),
     decisions: lines.slice(start, end).join('\n'),
   };
+}
+
+/**
+ * @param {string} text An ARCHITECTURE.md.
+ * @return {boolean} Whether its "Design" section says anything: a table row
+ *     filled in, past the header, with no bracketed placeholder left in it.
+ */
+export function hasDesign(text) {
+  const at = text.search(/^## Design\b.*$/m);
+  if (at === -1) return false;
+  const section = text.slice(at).split(/\r?\n/).slice(1);
+  const end = section.findIndex((l) => /^## /.test(l));
+  const rows = (end === -1 ? section : section.slice(0, end))
+    .filter((l) => /^\|/.test(l) && !/^\|[\s|:-]+$/.test(l)).slice(1);
+  return rows.some((l) => !/\[[^\]]+\](?!\()/.test(l));
 }
 
 /**
@@ -343,6 +358,17 @@ export function checkTool(dir, ctx = {ports: new Map()}) {
   }
   if (docs.roadmap && !/^#+ .*decision/im.test(readText(at(docs.roadmap)))) {
     warns.push(`${docs.roadmap} has no "Decisions" heading`);
+  }
+  // The design guide, and a design written down by the tools whose choices
+  // are the hardest to undo (§14).
+  if (m.standard >= 4) {
+    // tool-techne itself holds the source, not a copy.
+    if (!['guides', 'skeleton/core/guides'].some((g) => fs.existsSync(at(`${g}/design-choices.md`)))) {
+      warns.push('no guides/design-choices.md: nothing asks for a design choice when the tool grows');
+    }
+    if (m.profile === 'app' && docs.architecture && !hasDesign(readText(at(docs.architecture)))) {
+      warns.push(`${docs.architecture} has no design written under "## Design": follow guides/design-choices.md with the person`);
+    }
   }
   // Session documents stay small enough to start from (§5).
   const stats = docStats(dir, m);

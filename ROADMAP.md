@@ -101,6 +101,15 @@ person with those accounts.
   (skeleton AGENTS.md, build-a-feature step 1), and existing tools got the
   two AGENTS lines by hand. "Ask only what has no safe default", not "ask
   nothing": a guess that ships a wrong page is not a safe default.
+- 2026-12-30: **Design choices are asked for at the start and again as a
+  tool grows** (standard 4, section 14). Tools gain features and modules for
+  as long as they live, so a guide used only on the first day misses most of
+  the choices. One guide in every tool, not a copy each for starting and
+  growing. Instead of a script that asks: the questions need judgment.
+  Warnings only, because a check cannot see whether a feature was held
+  against the list. Each decision now names a "Switch if", which is the one
+  thing that reopens it. Switch if tools keep adding storage or services
+  with no decision recorded: then the check looks at what the code uses.
 
 ## Next
 

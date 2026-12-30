@@ -6,6 +6,18 @@
 {{PROFILE_LABEL}}, written in {{STACK_LABEL}}. `tool.json` holds the port,
 the command prefix and where each document is.
 
+## Design
+
+<!-- What is true now. Why each was chosen, over what, and what would make
+     you switch is in ROADMAP Decisions. guides/design-choices.md fills
+     this in, and again when the tool grows. -->
+
+| Choice | Chosen | Concept |
+| --- | --- | --- |
+| [storage, where it runs, who can get in...] | [what] | [its name] |
+
+[A small drawing: the parts, and how data moves between them.]
+
 ## Parts
 
 [The files and folders that matter, and what each one does.]

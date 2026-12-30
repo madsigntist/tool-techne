@@ -153,6 +153,50 @@ export const UPGRADES = [
       return done;
     },
   },
+  {
+    to: 4,
+    title: 'design choices: asked for when a tool starts, and again when a feature needs one',
+    /**
+     * @param {string} dir A tool folder.
+     * @param {!Object} m Its tool.json.
+     * @return {!Array<string>} What changed.
+     */
+    apply(dir, m) {
+      const done = [];
+      const guide = path.join('guides', 'design-choices.md');
+      if (ensureFile(dir, guide, fs.readFileSync(path.join(SKELETON, guide), 'utf8'))) done.push(`added ${guide}`);
+
+      // The paragraph and the table row that lead to it come from the
+      // skeleton, so there is one wording. Each goes in beside a line every
+      // tool has. A tool that reworded that line is told, not guessed at.
+      const build = path.join('guides', 'build-a-feature.md');
+      const step = fs.readFileSync(path.join(SKELETON, build), 'utf8')
+        .match(/\*\*Check this tool does not already do it\.\*\*[\s\S]*?\n\n(?=## 2\. )/)[0];
+      const agents = (m.docs && m.docs.agents) || 'AGENTS.md';
+      const row = fs.readFileSync(path.join(SKELETON, 'AGENTS.md'), 'utf8')
+        .match(/^\| \[guides\/design-choices\.md\].*\n/m)[0];
+      for (const [rel, add, spots] of [
+        [build, step, [/^## 2\. /m]],
+        // Some tools' read-first table never named the feature guide.
+        [agents, row, [/(?<=^\|.*guides\/build-a-feature\.md.*\|\n)/m, /(?<=^\| \[ARCHITECTURE\.md\].*\|\n)/m]],
+      ]) {
+        const file = path.join(dir, rel);
+        if (!fs.existsSync(file)) continue;
+        const raw = fs.readFileSync(file, 'utf8');
+        if (raw.includes('design-choices.md')) continue;
+        const text = raw.replace(/\r\n/g, '\n');
+        const at = spots.map((s) => text.search(s)).find((i) => i !== -1);
+        if (at === undefined) {
+          done.push(`${rel}: add a line pointing to guides/design-choices.md by hand, no usual place found for it`);
+          continue;
+        }
+        const out = text.slice(0, at) + add + text.slice(at);
+        fs.writeFileSync(file, raw.includes('\r\n') ? out.replace(/\n/g, '\r\n') : out);
+        done.push(`${rel} now points to guides/design-choices.md`);
+      }
+      return done;
+    },
+  },
 ];
 
 /**

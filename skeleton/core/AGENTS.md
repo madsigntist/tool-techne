@@ -32,8 +32,9 @@ and only the part you need.
 | --- | --- |
 | [RUNBOOK.md](RUNBOOK.md) | Doing any task that repeats |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Changing how the parts fit together |
-| [ROADMAP.md](ROADMAP.md) | Before suggesting a change of direction: search its Decisions. Settled decisions are not argued again |
+| [ROADMAP.md](ROADMAP.md) | Before suggesting a change of direction: search its Decisions. Settled decisions are not argued again, unless their "Switch if" has come true |
 | [guides/build-a-feature.md](guides/build-a-feature.md) | Adding anything to the tool: follow it step by step |
+| [guides/design-choices.md](guides/design-choices.md) | Anything new about storage, where it runs, who can get in, outside services, schedules, packages or modules |
 | [guides/plan-a-long-feature.md](guides/plan-a-long-feature.md) | A feature that will take more than one session |
 | [DEFECT-REGISTER.md](DEFECT-REGISTER.md) | The section for the area you are changing, and after fixing anything that broke |
 

@@ -185,6 +185,16 @@ If a tool shows up near the top, tell them which one and what it says it
 does, and ask whether to add to that tool instead. A second tool doing the
 same job is twice the upkeep.
 
+**Then ask the design questions.** Open
+`skeleton/core/guides/design-choices.md` and follow "When the tool starts",
+steps 1 to 3. A page or a few commands gets two questions. A tool that runs
+in the background, is shared, is reached over a network or holds anything
+private gets them all.
+
+In simple mode, make the choices yourself and show the table as what you
+chose. Still ask about anything private, anything that costs money, and
+where a background tool will run: those have no safe guess.
+
 ### Step 5: Choose, and confirm
 
 Turn their answers into settings:
@@ -222,7 +232,8 @@ others)? Say so plainly. Offer the nearest stack, or `--profile cli` with
 `--stack node` as a starting shell they replace later.
 
 Show the choices back to them as a short list, in plain words, and ask for
-a yes. Say which ones you chose for them. For example:
+a yes, with the design table and the drawing. Say which ones you chose for
+them. For example:
 
 > - Name: plant-tracker (I picked this)
 > - What it is: a page you open in your browser
@@ -265,6 +276,8 @@ in brackets. Never invent features, users or plans.
 - `ROADMAP.md`, **Decisions**: each choice from Step 5, one line each, with
   their reason if they gave one. Mark choices you made for them as "chosen
   by the AI, simple mode".
+- `ARCHITECTURE.md`, **Design**, and `ROADMAP.md`, **Decisions**: the design
+  choices, as step 4 of `guides/design-choices.md` says.
 - `README.md`: replace the bracketed placeholders you can fill. Delete the
   ones that do not apply to this kind of tool.
 - `AGENTS.md`: add a rule only if they asked for one.

@@ -27,6 +27,9 @@ AGENTS.md: the assistant may write the plan where the person keeps it.
 
 ## What the plan holds
 
+Settle its design choices first ([design-choices.md](design-choices.md)),
+so no session has to stop for one halfway.
+
 Copy this into a new file and fill it in with the person.
 
 ```markdown

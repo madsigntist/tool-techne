@@ -8,7 +8,7 @@ tool.
 `scripts/check-standard.mjs` checks the parts of this that can be checked.
 The rest is judgment, and this file says which is which.
 
-Standard version: **3**. A tool's `tool.json` records the version it meets,
+Standard version: **4**. A tool's `tool.json` records the version it meets,
 and `node tool-techne/scripts/upgrade.mjs <tool>` brings it up to date.
 
 ## Principles
@@ -44,7 +44,7 @@ path is written down.
 
 ```json
 {
-  "standard": 3,
+  "standard": 4,
   "name": "folder-name",
   "title": "Human name",
   "purpose": "One sentence: what it does and for whom.",
@@ -380,6 +380,28 @@ Memory of what each tool does goes stale as tools grow. The guided start
 and `guides/build-a-feature.md` step 1 run it. Not checked: whether
 someone ran it is not something a file can show.
 
+### 14. Design choices are made on purpose, and again as the tool grows
+
+`guides/design-choices.md` (in every tool; the source is
+`skeleton/core/guides/`) is how a choice about storage, hosting, sign-in,
+outside services or structure gets made: questions about the job, one
+recommendation with its concept named, the best alternative, and what would
+make the person switch.
+
+- **At the start**, the guided start and `/new-tool` run it before the
+  folder is made. Two questions for a small tool, more for one that runs
+  all the time, is shared, is on a network or holds private data.
+- **When the tool grows**, `guides/build-a-feature.md` step 1 checks each
+  feature against its list. Most features need no choice, and say so in a
+  line.
+- What was chosen is in ARCHITECTURE "Design". Why, over what, and "Switch
+  if" are in ROADMAP Decisions. **A "Switch if" that comes true reopens a
+  settled decision.**
+
+The guide is there, and an `app` has a design written down. **Checked
+(warning).** Whether a feature was held against the list is judgment: a
+file cannot show it.
+
 ## Profiles
 
 A tool picks one. The core above still applies.
@@ -568,6 +590,7 @@ tool's check before and after. Each step is idempotent. It never commits.
 | --- | --- |
 | 2 | the pre-commit hook, the AI pointer files, the release script and `dist/` in .gitignore, `guides/build-a-feature.md`, fresh kit copies, the Claude Code register and setup hooks |
 | 3 | the `lint-portability` kit module. Run it after the upgrade: each read outside the folder is either copied in (`vendored`) or made soft and declared in `reads` with `by` and `why` |
+| 4 | `guides/design-choices.md`, and the lines in `guides/build-a-feature.md` and `AGENTS.md` that lead to it. An `app` then writes its "Design" in ARCHITECTURE.md; past decisions are not redone |
 
 ## Changing the standard
 

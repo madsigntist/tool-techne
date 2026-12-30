@@ -33,6 +33,29 @@ instead. A second copy of a job is twice the upkeep.
 If it will take more than one session, start a plan first:
 [plan-a-long-feature.md](plan-a-long-feature.md).
 
+**Check this tool does not already do it.** Open the screen or script it
+would change. If it is already there, say so, show where, and ask what was
+missing.
+
+**Check whether it needs a design choice.** Does it do any of these for the
+first time?
+
+- saves a new kind of thing, or far more of it than before
+- is used by someone new, or needs different people to see different things
+- runs somewhere new, or must be reached from another device
+- talks to an outside service, or to another tool
+- does something on a schedule, or while nobody is watching
+- holds something private, or handles money
+- adds a language, a framework, or a package the tool would depend on
+- becomes a new module, or changes how existing parts talk to each other
+- makes a "Switch if" in ROADMAP Decisions come true
+
+If so, follow "When the tool grows" in
+[design-choices.md](design-choices.md) before any code, and ask its
+questions together with yours. Most features need none: a second button
+beside the first is not a design choice. Then say "No new design choice"
+and continue.
+
 ## 2. Write down how you will check it
 
 Before writing the feature, add a test that fails because the feature is
@@ -70,7 +93,8 @@ page, run the command, or press the button, and show what it does.
 ## 6. Write down anything decided
 
 If you and the person chose between options, add one line to ROADMAP.md
-under Decisions, with the reason. If something broke on the way and you
+under Decisions, with the reason, what it was chosen over, and what would
+make you switch. If something broke on the way and you
 fixed its cause, add a row to DEFECT-REGISTER.md.
 
 ## 7. Commit

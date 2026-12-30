@@ -38,6 +38,12 @@ it opens a pull request (a proposed change) that updates it. A tool's
 `.github/workflows/check.yml` then runs the tool's check on that change, so
 you merge only updates that pass.
 
+## Design choice
+
+A decision about how a tool is built that is slow to change later: where it
+keeps what it saves, where it runs, who can get in, what it connects to.
+`guides/design-choices.md` in each tool walks through one.
+
 ## Folder path
 
 The address of a folder on your computer, like

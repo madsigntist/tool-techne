@@ -8,7 +8,8 @@ import path from 'node:path';
 import test from 'node:test';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {KIT, NODE_FLOOR, STANDARD, checkAll, checkTool, discover, nextPort} from '../scripts/lib/standard.mjs';
+import {KIT, NODE_FLOOR, STANDARD, checkAll, checkTool, discover, nextPort, readManifest} from '../scripts/lib/standard.mjs';
+import {applyUpgrades} from '../scripts/lib/upgrades.mjs';
 import {extractZip} from '../scripts/lib/zip.mjs';
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -804,7 +805,7 @@ test('upgrade: a tool on standard 1 gets every step, and a second run changes no
   m.standard = 1;
   m.kit = m.kit.filter((k) => k !== 'release' && k !== 'lint-portability');
   fs.writeFileSync(mp, JSON.stringify(m, null, 2));
-  for (const f of ['.githooks/pre-commit', 'GEMINI.md', 'scripts/release.mjs', 'guides/build-a-feature.md', 'scripts/lint-portability.mjs']) {
+  for (const f of ['.githooks/pre-commit', 'GEMINI.md', 'scripts/release.mjs', 'guides/build-a-feature.md', 'guides/design-choices.md', 'scripts/lint-portability.mjs']) {
     fs.rmSync(path.join(t.dir, f));
   }
   fs.writeFileSync(path.join(t.dir, '.gitignore'), fs.readFileSync(path.join(t.dir, '.gitignore'), 'utf8').replace(/^dist\/$/m, ''));
@@ -812,7 +813,7 @@ test('upgrade: a tool on standard 1 gets every step, and a second run changes no
   git('config', '--unset', 'core.hooksPath');
   git('add', '-A');
   git('commit', '-qm', 'an old tool');
-  assert.ok(checkTool(t.dir).warns.some((w) => /meets standard 1; the current one is 3: run node tool-techne\/scripts\/upgrade\.mjs/.test(w)));
+  assert.ok(checkTool(t.dir).warns.some((w) => /meets standard 1; the current one is 4: run node tool-techne\/scripts\/upgrade\.mjs/.test(w)));
 
   const up = (...a) => spawnSync(process.execPath, [path.join(HERE, 'scripts', 'upgrade.mjs'), t.dir, ...a], {encoding: 'utf8', env: ENV});
   const r = up();
@@ -823,7 +824,7 @@ test('upgrade: a tool on standard 1 gets every step, and a second run changes no
   assert.match(r.stdout, /added guides[\\/]build-a-feature\.md/);
   assert.match(r.stdout, /added scripts\/lint-portability\.mjs/);
   const after = JSON.parse(fs.readFileSync(mp, 'utf8'));
-  assert.equal(after.standard, 3);
+  assert.equal(after.standard, 4);
   assert.ok(after.kit.includes('release'));
   assert.ok(after.kit.includes('lint-portability'));
   assert.ok(fs.existsSync(path.join(t.dir, 'scripts', 'release.mjs')));
@@ -833,7 +834,62 @@ test('upgrade: a tool on standard 1 gets every step, and a second run changes no
 
   git('add', '-A');
   git('commit', '-qm', 'upgraded');
-  assert.match(up().stdout, /already on standard 3/, 'idempotent');
+  assert.match(up().stdout, /already on standard 4/, 'idempotent');
+});
+
+test('upgrade: standard 4 leads a tool to the design guide, keeps its own wording, and says when it finds no place', () => {
+  const t = scaffold(parentFolder(), ['--name', 'grown', '--profile', 'cli']);
+  const at = (f) => path.join(t.dir, f);
+  const [build, agents] = ['guides/build-a-feature.md', 'AGENTS.md'].map((f) => ({f, now: fs.readFileSync(at(f), 'utf8')}));
+  // As it was on standard 3, with a line of the tool's own, in Windows line endings.
+  const old = {
+    build: build.now.replace(/\*\*Check this tool does not already do it[\s\S]*?(?=## 2\. )/, 'Our own line.\n\n').replace(/\n/g, '\r\n'),
+    agents: agents.now.replace(/^\| \[guides\/design-choices\.md\].*\n/m, ''),
+  };
+  assert.doesNotMatch(old.build + old.agents, /design-choices/);
+  fs.writeFileSync(at(build.f), old.build);
+  fs.writeFileSync(at(agents.f), old.agents);
+  fs.rmSync(at('guides/design-choices.md'));
+  const m = {...readManifest(t.dir), standard: 3};
+
+  applyUpgrades(t.dir, m);
+  assert.equal(m.standard, 4);
+  const got = fs.readFileSync(at(build.f), 'utf8');
+  assert.match(got, /Our own line\.\r\n\r\n\*\*Check this tool does not already do it[\s\S]*continue\.\r\n\r\n## 2\. /);
+  assert.doesNotMatch(got, /[^\r]\n/, 'line endings kept');
+  assert.equal(fs.readFileSync(at(agents.f), 'utf8'), agents.now, 'the row goes back where the skeleton has it');
+
+  applyUpgrades(t.dir, {...m, standard: 3});
+  assert.equal(fs.readFileSync(at(build.f), 'utf8'), got, 'a second run changes nothing');
+
+  // A read-first table that never named the feature guide (two real tools).
+  fs.writeFileSync(at(agents.f), old.agents.replace(/^\| \[guides\/build-a-feature\.md\].*\n/m, ''));
+  applyUpgrades(t.dir, {...m, standard: 3});
+  assert.match(fs.readFileSync(at(agents.f), 'utf8'), /^\| \[ARCHITECTURE\.md\].*\n\| \[guides\/design-choices\.md\]/m);
+
+  fs.writeFileSync(at(build.f), '# Our own guide\n');
+  const [step] = applyUpgrades(t.dir, {...m, standard: 3});
+  assert.ok(step.done.some((d) => /build-a-feature\.md: add a line .* by hand/.test(d)));
+  assert.equal(fs.readFileSync(at(build.f), 'utf8'), '# Our own guide\n');
+});
+
+test('design: an app with none written is reported, and so is a tool without the guide', () => {
+  const root = parentFolder();
+  const app = scaffold(root, ['--name', 'svc', '--profile', 'app', '--stack', 'node']);
+  const file = path.join(app.dir, 'ARCHITECTURE.md');
+  const blank = fs.readFileSync(file, 'utf8');
+  const noDesign = () => checkTool(app.dir).warns.some((w) => /no design written/.test(w));
+  assert.ok(noDesign(), 'the placeholder row does not count');
+  fs.writeFileSync(file, blank.replace(/^\| \[storage.*$/m, '| Storage | SQLite | Embedded database |'));
+  assert.ok(!noDesign());
+  fs.writeFileSync(file, blank.replace(/## Design[\s\S]*?(?=## Parts)/, ''));
+  assert.ok(noDesign(), 'no section at all');
+  assert.deepEqual(checkTool(app.dir).fails, [], 'a warning, never a failure');
+
+  const cli = scaffold(root, ['--name', 'small', '--profile', 'cli']);
+  assert.ok(!checkTool(cli.dir).warns.some((w) => /design/.test(w)), 'only an app has to write one');
+  fs.rmSync(path.join(cli.dir, 'guides', 'design-choices.md'));
+  assert.ok(checkTool(cli.dir).warns.some((w) => /no guides\/design-choices\.md/.test(w)));
 });
 
 test('release: a tool builds a ZIP that works on its own, leaving out releaseExclude', () => {

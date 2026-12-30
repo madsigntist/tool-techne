@@ -14,7 +14,8 @@
   last release before it ships (in Claude Code, `/security-review`), and
   SECURITY.md is updated with what it finds. Part of the release steps, so
   it is never left to memory.
-- {{DATE}}: [decision]. [why]
+- {{DATE}}: **[choice: what was chosen]** ([concept]). [why]. Instead of
+  [the alternative]. Switch if [what would show it no longer fits].
 
 ## Next
 
