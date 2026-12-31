@@ -912,7 +912,23 @@ test('release: a tool builds a ZIP that works on its own, leaving out releaseExc
   assert.ok(!names.some((n) => n.startsWith('shareable/sites/')), 'client work left out');
   assert.ok(names.includes('shareable/AGENTS.md'));
   // dist/ is ignored, so a second build is not refused as uncommitted work.
-  assert.equal(spawnSync(process.execPath, ['scripts/release.mjs', '1.0.1'], {cwd: t.dir, encoding: 'utf8', env: ENV}).status, 0);
+  // This one shows its user a file to double-click and one folder.
+  fs.mkdirSync(path.join(t.dir, 'launchers'));
+  fs.writeFileSync(path.join(t.dir, 'launchers', 'Set up.cmd'), '@echo off\r\n');
+  const layout = (more) => {
+    fs.writeFileSync(mp, JSON.stringify({...JSON.parse(fs.readFileSync(mp, 'utf8')), releaseFolder: 'Tool files', releaseTop: ['launchers/Set up.cmd'], ...more}, null, 2));
+    spawnSync('git', ['add', '-A'], {cwd: t.dir, env: ENV});
+    spawnSync('git', ['commit', '-qm', 'a folder for the tool'], {cwd: t.dir, env: ENV});
+    return spawnSync(process.execPath, ['scripts/release.mjs', '1.0.1'], {cwd: t.dir, encoding: 'utf8', env: ENV});
+  };
+  const two = layout({});
+  assert.equal(two.status, 0, two.stdout + two.stderr);
+  const all = extractZip(path.join(t.dir, 'dist', 'shareable.zip'), parentFolder());
+  assert.deepEqual([...new Set(all.map((n) => n.split('/')[1]).filter(Boolean))].sort(), ['Set up.cmd', 'Tool files']);
+  assert.ok(all.includes('shareable/Tool files/AGENTS.md') && !all.some((n) => n.includes('/sites/')));
+  const gone = layout({releaseTop: ['launchers/gone.cmd']});
+  assert.equal(gone.status, 1);
+  assert.match(gone.stderr, /git does not track: launchers\/gone\.cmd/);
 });
 
 test('vendor: a copied file follows its source, and a source that is not here is quiet', () => {

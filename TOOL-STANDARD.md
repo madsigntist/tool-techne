@@ -575,6 +575,10 @@ outside itself, that is where it shows. `tool.json` `releaseExclude` lists
 folders that hold the person's own records or client work, left out of the
 ZIP. `--publish` tags, pushes and creates the GitHub release.
 
+For people who only use the tool, `releaseFolder` (`"Tool files"`) puts all
+of it in one folder inside the ZIP, and `releaseTop` lists the files that go
+beside that folder, such as the one to double-click.
+
 Files a tool copies from elsewhere, like a standards document kept once
 beside the tools, are listed in `vendored`. The check reports a copy whose
 source changed, and `node tool-techne/scripts/vendor.mjs sync <tool>`

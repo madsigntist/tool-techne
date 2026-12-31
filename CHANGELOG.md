@@ -15,6 +15,9 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
   sync, and add the lines at the top of `gui/problem-log.mjs` to its server
   and page. A tool can take out more with `hide`, and save reports to a
   folder the team shares with `saveTo`.
+- **A ZIP that shows its user only what to double-click.** Set
+  `releaseFolder` and `releaseTop` in `tool.json`: the tool goes in one
+  folder, and the files you list go beside it.
 - **A panel can add its own item to the panel menu**
   (`PanelUI.panelItem`), such as its version.
 - **Standard 4: a design step, at the start and every time a tool grows.**

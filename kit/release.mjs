@@ -18,6 +18,11 @@
  * (patterns like "sites", "data/archive"), for folders that hold your own
  * records or client work rather than the tool.
  *
+ * For someone who only uses the tool, tool.json "releaseFolder" (a name like
+ * "Tool files") puts everything in one folder inside the ZIP, and
+ * "releaseTop" lists the files that also go beside it, such as the one to
+ * double-click. The first thing they see is then only what they need.
+ *
  * Without --publish nothing leaves this computer and git is not changed:
  *   1. refuses uncommitted changes, and a version already tagged
  *   2. runs the full check
@@ -50,6 +55,8 @@ const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(HERE, 'tool.json'), 'utf8'));
 const NAME = manifest.name;
 const EXCLUDE = Array.isArray(manifest.releaseExclude) ? manifest.releaseExclude : [];
+const FOLDER = manifest.releaseFolder || '';
+const TOP = manifest.releaseTop || [];
 const ZIP = path.join(HERE, 'dist', `${NAME}.zip`);
 const args = process.argv.slice(2);
 const version = args.find((a) => !a.startsWith('--'));
@@ -133,7 +140,11 @@ function extractZip(file, dest) {
 function buildAndVerify() {
   fs.mkdirSync(path.dirname(ZIP), {recursive: true});
   const paths = ['.', ...EXCLUDE.map((e) => `:(exclude)${e}`)];
-  const a = sh('git', ['archive', '--format=zip', `--prefix=${NAME}/`, '-o', ZIP, 'HEAD', '--', ...paths]);
+  const missing = TOP.filter((f) => !sh('git', ['ls-files', '--error-unmatch', '--', f]).ok);
+  if (missing.length) die(`tool.json "releaseTop" names a file git does not track: ${missing.join(', ')}`);
+  // Each --add-file goes under the --prefix before it, the rest under the last.
+  const beside = TOP.length ? [`--prefix=${NAME}/`, ...TOP.map((f) => `--add-file=${f}`)] : [];
+  const a = sh('git', ['archive', '--format=zip', '-o', ZIP, ...beside, `--prefix=${NAME}/${FOLDER ? `${FOLDER}/` : ''}`, 'HEAD', '--', ...paths]);
   if (!a.ok) die(`git archive failed: ${a.out}`);
   ok(`built ${path.relative(HERE, ZIP)} (${Math.round(fs.statSync(ZIP).size / 1024)} KB)`);
 
@@ -146,7 +157,7 @@ function buildAndVerify() {
   console.log(`        top level: ${top.join(', ')}`);
   if (EXCLUDE.length) console.log(`        left out (releaseExclude): ${EXCLUDE.join(', ')}`);
 
-  const copy = path.join(tmp, NAME);
+  const copy = path.join(tmp, NAME, FOLDER);
   const pkgPath = path.join(copy, 'package.json');
   const pkg = fs.existsSync(pkgPath) ? JSON.parse(fs.readFileSync(pkgPath, 'utf8')) : {};
   const hasDeps = Object.keys({...pkg.dependencies, ...pkg.devDependencies}).length > 0;

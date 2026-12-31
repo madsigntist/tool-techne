@@ -417,6 +417,12 @@ export function checkTool(dir, ctx = {ports: new Map()}) {
   if (m.releaseExclude !== undefined && !(Array.isArray(m.releaseExclude) && m.releaseExclude.every((x) => typeof x === 'string'))) {
     fails.push('tool.json: "releaseExclude" must be a list of path patterns');
   }
+  if (m.releaseFolder !== undefined && !(typeof m.releaseFolder === 'string' && /^[\w][\w -]*$/.test(m.releaseFolder))) {
+    fails.push('tool.json: "releaseFolder" must be one folder name, letters, digits, spaces and hyphens');
+  }
+  if (m.releaseTop !== undefined && !(m.releaseFolder && Array.isArray(m.releaseTop) && m.releaseTop.every((x) => typeof x === 'string'))) {
+    fails.push('tool.json: "releaseTop" must be a list of files, and needs "releaseFolder"');
+  }
   if (Array.isArray(m.kit) && m.kit.includes('release') && !/^\/?dist\/?$/m.test(readText(path.join(dir, '.gitignore')))) {
     warns.push('the release script builds into dist/, and .gitignore does not list it');
   }
