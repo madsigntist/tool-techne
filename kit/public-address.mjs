@@ -125,9 +125,11 @@ export async function checkPublic(href, {https = false, lookup = dns.lookup} = {
  * followed, and the body is read up to a limit.
  * @param {(string|!URL)} href The address.
  * @param {{max: number, timeoutMs: (number|undefined),
+ *     cut: (boolean|undefined),
  *     https: (boolean|undefined), headers: (!Object|undefined),
  *     allowLocal: (boolean|undefined), fetcher: (!Function|undefined),
  *     lookup: (!Function|undefined)}} opts max: the most bytes read.
+ *     cut: give the first `max` bytes of a longer body, not an error.
  *     timeoutMs: for each hop, its body included. https: refuse http.
  *     allowLocal: for tests that serve their own pages. fetcher: for
  *     tests; its names are not looked up unless lookup is given.
@@ -137,7 +139,7 @@ export async function checkPublic(href, {https = false, lookup = dns.lookup} = {
  *     the body is over the limit. No message holds more of an address than
  *     its host: a signed link is a password.
  */
-export async function fetchPublic(href, {max, timeoutMs = 20000, https = false, headers = {}, allowLocal = false,
+export async function fetchPublic(href, {max, cut = false, timeoutMs = 20000, https = false, headers = {}, allowLocal = false,
   fetcher = fetch, lookup = fetcher === fetch ? dns.lookup : null}) {
   const check = async (to) => allowLocal ? new URL(to) : lookup ? checkPublic(to, {https, lookup}) : publicName(to, {https});
   let u = await check(href);
@@ -150,7 +152,7 @@ export async function fetchPublic(href, {max, timeoutMs = 20000, https = false, 
       continue;
     }
     const over = () => new Error(`over ${Math.round(max / 1024 / 1024)} MB: ${u.host}`);
-    if (Number(res.headers.get('content-length')) > max) {
+    if (!cut && Number(res.headers.get('content-length')) > max) {
       await res.body?.cancel();
       throw over();
     }
@@ -159,10 +161,11 @@ export async function fetchPublic(href, {max, timeoutMs = 20000, https = false, 
     for await (const c of res.body ?? []) {
       size += c.length;
       // Counted as it arrives: a site need not say how much is coming.
-      if (size > max) throw over();
+      if (size > max && !cut) throw over();
       chunks.push(c);
+      if (size > max) break;
     }
-    return {status: res.status, url: u.href, headers: res.headers, body: Buffer.concat(chunks)};
+    return {status: res.status, url: u.href, headers: res.headers, body: Buffer.concat(chunks).subarray(0, max)};
   }
   throw new Error(`more than 5 redirects: ${u.host}`);
 }

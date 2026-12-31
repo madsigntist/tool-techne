@@ -15,6 +15,8 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
   sync, and add the lines at the top of `gui/problem-log.mjs` to its server
   and page. A tool can take out more with `hide`, and save reports to a
   folder the team shares with `saveTo`.
+- **`fetchPublic` can read just the start of a long page** (`cut: true`),
+  for a tool that only needs its top.
 - **A ZIP that shows its user only what to double-click.** Set
   `releaseFolder` and `releaseTop` in `tool.json`: the tool goes in one
   folder, and the files you list go beside it.

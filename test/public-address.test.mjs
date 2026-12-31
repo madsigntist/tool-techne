@@ -73,6 +73,7 @@ test('a body over the limit is refused, whether or not its size is given', async
       return res.write('x');
     }
     if (req.url === '/slow') return;
+    if (req.url.startsWith('/long')) res.setHeader('content-length', 50003968);
     const more = () => {
       while (sent < 50e6 && res.write(Buffer.alloc(65536))) sent += 65536;
       if (sent < 50e6) res.once('drain', more);
@@ -86,6 +87,11 @@ test('a body over the limit is refused, whether or not its size is given', async
       await assert.rejects(get(p), (e) => /over 1 MB/.test(e.message) && !e.message.includes('topsecret'), p);
     }
     assert.ok(sent < 40e6, 'it stopped reading');
+    for (const p of ['/long', '/unsaid']) {
+      sent = 0;
+      assert.equal((await get(p, {cut: true})).body.length, 1e6, p);
+      assert.ok(sent < 40e6, 'it stopped reading a cut one too');
+    }
     await assert.rejects(get('/slow', {timeoutMs: 200}), {name: 'TimeoutError'});
   } finally {
     s.close();
