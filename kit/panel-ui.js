@@ -92,6 +92,10 @@
  *   that banner failed to show there was no way to restart from the page
  *   (register 2.8), and each panel laid out its own header buttons.
  *
+ * window.PanelUI.panelItem({label, fn})
+ *   Adds the panel's own item to that menu, above Restart panel, such as
+ *   its version. Never a task: those are views.
+ *
  * window.PanelUI.view()    the current view's name, or "" with none.
  * window.PanelUI.theme()   "light" or "dark", as drawn now.
  * window.PanelUI.tip(el)   shows el's tooltip now; hideTip() hides it.
@@ -105,6 +109,8 @@
   "use strict";
 
   const KEY = "panel-theme";
+  /** The panel's own items in the panel menu. */
+  const own = [];
   const root = document.documentElement;
 
   try {
@@ -687,6 +693,7 @@
         openMenu(btn, [
           {label: isDark() ? "Light theme" : "Dark theme", fn: switchTheme},
           ...(window.PanelReport ? [{label: "Report a problem", fn: () => window.PanelReport.open()}] : []),
+          ...own,
           ...(fb && fb.restart ? [{label: "Restart panel", fn: () => fb.restart()}] : []),
           {label: "Shut down", danger: true, fn: shutDown},
         ]);
@@ -761,6 +768,7 @@
     latest,
     menu: (trigger, items, opts) => openMenu(trigger, items, opts),
     closeMenu,
+    panelItem: (item) => own.push(item),
     view: () => current,
     theme: () => (isDark() ? "dark" : "light"),
     tip: showTip,

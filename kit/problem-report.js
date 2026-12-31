@@ -15,7 +15,9 @@
  * the page showed, so a report says what the person saw.
  *
  * The file is a download the browser makes, so the panel writes nothing
- * outside its own folder, and nothing is sent.
+ * outside its own folder, and nothing is sent. When the panel has a reports
+ * folder (createProblemLog's saveTo) the file goes there instead, and the
+ * dialog names it: a shared folder is how the report reaches someone.
  */
 (function () {
   "use strict";
@@ -121,8 +123,7 @@
     dialog.innerHTML = `
       <div class="pr-body" data-notice-host>
         <h2 id="pr-h">Report a problem</h2>
-        <p>This saves a file to your Downloads folder. Nothing is sent: you
-          send the file yourself<span id="pr-to"></span>.</p>
+        <p id="pr-where"></p>
         <div class="pr-field">
           <label for="pr-doing">What were you doing, and what went wrong?</label>
           <textarea id="pr-doing" maxlength="4000"></textarea>
@@ -176,13 +177,24 @@
     try {
       await show();
       const text = document.getElementById("pr-text").textContent;
+      let missed = "";
+      if (made.folder) {
+        try {
+          await ask("/api/problem/save", { name: made.name, text });
+          dialog.close();
+          window.PanelFeedback?.toast(`${made.name} saved to ${made.folder}.`);
+          return;
+        } catch {
+          missed = `${made.folder} could not be reached. `;
+        }
+      }
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
       a.download = made.name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       dialog.close();
-      window.PanelFeedback?.toast(`${made.name} saved to Downloads. Send it${made.to ? ` to ${made.to}` : " on"}.`);
+      window.PanelFeedback?.toast(`${missed}${made.name} saved to Downloads. Send it${made.to ? ` to ${made.to}` : " on"}.`);
     } catch (e) {
       failed(e);
     } finally {
@@ -220,7 +232,10 @@
     document.getElementById("pr-doing").focus();
     try {
       made = await ask("/api/problem/report", { page: here() });
-      document.getElementById("pr-to").textContent = made.to ? `, to ${made.to}` : "";
+      const to = made.to ? `, to ${made.to}` : "";
+      document.getElementById("pr-where").textContent = made.folder ?
+        `This saves a file to the ${made.folder} folder. Everyone who can open that folder can read it.` :
+        `This saves a file to your Downloads folder. Nothing is sent: you send the file yourself${to}.`;
       await show();
       save.disabled = false;
     } catch (e) {

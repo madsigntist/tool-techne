@@ -122,6 +122,28 @@ test('a log that cannot be written stops nothing', (t) => {
   log.error(new TypeError('x'), '/');
 });
 
+test('a report goes to the folder the person chose, cleaned, and only there', async (t) => {
+  const root = toolFolder(t);
+  const box = path.join(root, 'Reports');
+  let to = '';
+  const log = createProblemLog({root, dir: path.join(root, 'logs'), saveTo: () => to});
+  assert.equal((await ask(log, '/api/problem/report', {})).folder, '', 'none chosen: Downloads');
+  to = box;
+  assert.equal((await ask(log, '/api/problem/report', {})).folder, '', 'one that is gone: Downloads');
+  fs.mkdirSync(box);
+  const r = await ask(log, '/api/problem/report', {});
+  assert.equal(r.folder, 'Reports', 'its name, never its path');
+  to = {dir: box, name: 'Team reports'};
+  assert.equal((await ask(log, '/api/problem/report', {})).folder, 'Team reports');
+  await ask(log, '/api/problem/save', {name: r.name, text: 'mail pat@example.test'});
+  assert.equal(fs.readFileSync(path.join(box, r.name), 'utf8'), 'mail (email)');
+  await assert.rejects(ask(log, '/api/problem/save', {name: r.name, text: 'again'}), /EEXIST/);
+  for (const name of ['../x.txt', `../${r.name}`, 'other-problem-2031-01-01-1-AB.txt', 'demo.txt', undefined]) {
+    await assert.rejects(ask(log, '/api/problem/save', {name, text: 'x'}), /not a report name/, String(name));
+  }
+  assert.deepEqual(fs.readdirSync(box), [r.name]);
+});
+
 test('reports are listed by problem, the most common first', async (t) => {
   const root = toolFolder(t);
   const box = path.join(root, 'reports');

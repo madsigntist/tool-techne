@@ -17,7 +17,9 @@
  * message the page showed.
  *
  * NOTHING IS SENT. A report is text the person reads first and saves; what
- * is shown is what the file holds. This module opens no connection.
+ * is shown is what the file holds. This module opens no connection. It goes
+ * to Downloads, or with `saveTo` to a folder the person chose, such as one
+ * their team shares; the page says which before they save.
  *
  * Taken out before a line is written, not when a report is made: the home
  * folder and the user's name, email addresses, everything after a "?" in a
@@ -46,6 +48,8 @@ const KEEP_DAYS = 30;
 const DAY_BYTES = 5 * 1024 * 1024;
 /** Events in a report, the newest. */
 const IN_REPORT = 40;
+/** A report's file name, as report() makes it. */
+const REPORT_RE = /^[a-z0-9-]+-problem-[0-9-]+-[A-Z0-9]+\.txt$/;
 const FILE_RE = /^(\d{4}-\d{2}-\d{2})\.jsonl$/;
 /** Events that are a problem, not only something that happened. */
 const PROBLEMS = new Set(['run-failed', 'server-error', 'page-error', 'crash']);
@@ -123,12 +127,21 @@ export function reasonIn(tail) {
 const dayOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
- * @param {{root: string, dir: string, hide: (!Array<!RegExp>|undefined)}} o
+ * @param {{root: string, dir: string, hide: (!Array<!RegExp>|undefined),
+ *     saveTo: (function(): (string|{dir: string, name: string})|undefined)}} o
  *     root is the tool folder; dir is where the log goes, a folder git
- *     ignores; hide is what else this tool must keep out of it.
+ *     ignores; hide is what else this tool must keep out of it; saveTo
+ *     gives the folder reports are saved to, or '' for Downloads; with a
+ *     name when the page should call it something else than its own.
  * @return {!Object} watch, run, error and route, as the file's top says.
  */
-export function createProblemLog({root, dir, hide = []}) {
+export function createProblemLog({root, dir, hide = [], saveTo = () => ''}) {
+  /** @return {?{dir: string, name: string}} Where reports go, when that folder is there now. */
+  const reportsFolder = () => {
+    const to = saveTo();
+    const {dir: at, name} = typeof to === 'string' ? {dir: to, name: path.basename(to)} : to;
+    return at && fs.existsSync(at) ? {dir: at, name} : null;
+  };
   const clean = cleaner(root, hide);
   const read = (f) => {
     try {
@@ -319,7 +332,18 @@ export function createProblemLog({root, dir, hide = []}) {
         return true;
       }
       if (req.method === 'POST' && u.pathname === '/api/problem/report') {
-        send(res, 200, report(String((await readBody(req)).page || '')));
+        send(res, 200, {...report(String((await readBody(req)).page || '')), folder: reportsFolder()?.name || ''});
+        return true;
+      }
+      if (req.method === 'POST' && u.pathname === '/api/problem/save') {
+        const b = await readBody(req, 1e6);
+        const folder = reportsFolder();
+        if (!folder) throw new Error('the reports folder is not there');
+        if (!REPORT_RE.test(b.name) || !b.name.startsWith(`${tool.name}-problem-`)) throw new Error('not a report name');
+        // Cleaned again: the text came back from the page. wx: a report
+        // never replaces a file.
+        fs.writeFileSync(path.join(folder.dir, b.name), clean(b.text), {flag: 'wx'});
+        send(res, 200, {folder: folder.name});
         return true;
       }
       if (req.method === 'POST' && u.pathname === '/api/problem/clean') {
