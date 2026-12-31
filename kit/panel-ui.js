@@ -672,7 +672,9 @@
           btn.setAttribute("aria-label", "Panel menu");
         }
         if (!btn.dataset.tooltip) {
-          btn.dataset.tooltip = "Panel menu: theme, restart, shut down";
+          btn.dataset.tooltip = window.PanelReport ?
+            "Panel menu: theme, report a problem, restart, shut down" :
+            "Panel menu: theme, restart, shut down";
           btn.dataset.tooltipPos = "below";
         }
       }
@@ -684,6 +686,7 @@
         const fb = window.PanelFeedback;
         openMenu(btn, [
           {label: isDark() ? "Light theme" : "Dark theme", fn: switchTheme},
+          ...(window.PanelReport ? [{label: "Report a problem", fn: () => window.PanelReport.open()}] : []),
           ...(fb && fb.restart ? [{label: "Restart panel", fn: () => fb.restart()}] : []),
           {label: "Shut down", danger: true, fn: shutDown},
         ]);

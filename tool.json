@@ -26,7 +26,7 @@
     "changelog": "CHANGELOG.md"
   },
   "check": "node scripts/check.mjs",
-  "test": "node --test test/standard.test.mjs test/public-address.test.mjs",
+  "test": "node --test test/standard.test.mjs test/public-address.test.mjs test/problem-log.test.mjs",
   "reads": [],
   "portabilitySkip": [
     "kit",

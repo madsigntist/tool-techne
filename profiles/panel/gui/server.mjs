@@ -28,6 +28,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createJobs, detach, loadModules, localOnly, panelSelf, readBody, send} from './panel-core.mjs';
+import {createProblemLog} from './problem-log.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'data');
@@ -51,6 +52,8 @@ const LIVE = new Set([]);
 // and its view to the page. Add one with
 // node tool-techne/scripts/new-tool.mjs --module <name> --tool {{NAME}}
 const jobs = createJobs(ROOT);
+// What went wrong, kept for Report a problem. Nothing is sent.
+const problems = createProblemLog({root: ROOT, dir: path.join(DATA, 'logs')});
 const modules = await loadModules(ROOT, {running: jobs.running});
 Object.assign(ACTIONS, modules.actions);
 modules.live.forEach((a) => LIVE.add(a));
@@ -86,21 +89,25 @@ function run(action, b, res) {
   } catch (e) {
     return send(res, 400, {error: e.message});
   }
-  jobs.start(res, `${action}${b.record ? ` ${b.record}` : ''}`, argv);
+  const label = `${action}${b.record ? ` ${b.record}` : ''}`;
+  jobs.start(res, label, argv, problems.run(label));
 }
 
 /** @return {!Array<string>} Every record folder under data/. */
 function records() {
   if (!fs.existsSync(DATA)) return [];
-  return fs.readdirSync(DATA).filter((d) => RECORD_RE.test(d) && fs.statSync(path.join(DATA, d)).isDirectory());
+  return fs.readdirSync(DATA).filter((d) => RECORD_RE.test(d) && d !== 'logs' && fs.statSync(path.join(DATA, d)).isDirectory());
 }
 
 const server = http.createServer(async (req, res) => {
   if (!localOnly(req, res)) return;
+  problems.watch(req, res);
   const u = new URL(req.url, 'http://localhost');
   try {
     // The old-code banner, Restart panel and gui/feedback.js.
     if (self(req, res, u)) return;
+    // Report a problem, and what the page tells the log.
+    if (await problems.route(req, res, u)) return;
     // A module's own requests (its routes.mjs) and its view.js.
     if (await modules.route(req, res, u)) return;
     if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/index.html')) {
@@ -125,6 +132,7 @@ const server = http.createServer(async (req, res) => {
     }
     return send(res, 404, {error: 'not found'});
   } catch (e) {
+    problems.error(e, u.pathname);
     return send(res, 400, {error: e.message});
   }
 });

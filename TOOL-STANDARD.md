@@ -77,6 +77,7 @@ path is written down.
 | `shared` | Used by anyone other than its author. Requires `SECURITY.md`, recommends the guard. **Checked** |
 | `port` | `null` for a tool with no server. Unique among the tools in the same folder, and alone in its hundred. **Checked** |
 | `commands.install` | Where `scripts/install.mjs` copies the slash commands: `tool`, `parent`, `user` or `none`. Installed copies must match the source. **Checked** |
+| `reportTo` | Optional. Who a problem report is sent to, shown in Report a problem |
 | `docs` | Where each document lives. Every path must exist. **Checked** |
 | `check` | The one command that runs every gate. Must exist. **Checked** |
 | `test` | The tool's own test command, in its stack's language. `check` runs it |
@@ -119,6 +120,9 @@ replaces it.
 | `lint-portability` | `scripts/lint-portability.mjs` | no code depends on a file outside the folder: a climb above the root, a `../` path, a hardcoded home folder. Nor takes more power than it needs (9c). Declared `reads` pass; `scripts/check.mjs` runs it, `--quick` too | from standard 3 |
 | `public-address` | `lib/public-address.mjs` | reading other people's websites: refuses an address, a name or a redirect that leads to this computer or its network, with a size and time limit, and a proxy that holds a browser to the same (9c) | |
 | `check-colors` | `scripts/check-colors.mjs` | a panel's color values stay in its token block, and no token is used that nothing defines; the tools check runs it too | in new panels |
+| `problem-log` | `gui/problem-log.mjs` | what went wrong in a panel, kept 30 days in `data/logs/` with private things taken out first: runs and their output, refused requests, errors in the server and on the page. It sends nothing | in new panels |
+| `problem-report` | `gui/problem-report.js` | **Report a problem** in the panel menu: shows the report, takes a sentence, saves it as a file the person sends. Needs `problem-log` and `panel-ui` | in new panels |
+| `problem-list` | `scripts/problems.mjs` | for whoever fixes the tool: the reports in a folder, the same problem counted together | in new panels |
 
 The kit is written in Node.js whatever the tool's stack, so tool-techne
 keeps one copy of each check instead of one per language. Copies, not a

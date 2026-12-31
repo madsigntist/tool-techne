@@ -548,7 +548,7 @@ test('kit: an edited copy fails the check, sync keeps it, --force repairs it', (
   const t = scaffold(root, ['--name', 'demo-kit', '--profile', 'panel', '--prefix', 'dk', '--node', '18']);
   assert.equal(t.status, 0, t.out);
   const m = JSON.parse(fs.readFileSync(path.join(t.dir, 'tool.json'), 'utf8'));
-  assert.deepEqual(m.kit, ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release', 'brief', 'lint-portability', 'panel-core', 'panel-feedback', 'panel-ui', 'panel-tokens', 'check-colors', 'check-panel']);
+  assert.deepEqual(m.kit, ['check', 'check-secrets', 'install', 'lint-register-table', 'setup-check', 'release', 'brief', 'lint-portability', 'panel-core', 'panel-feedback', 'panel-ui', 'panel-tokens', 'check-colors', 'check-panel', 'problem-log', 'problem-report', 'problem-list']);
   fs.appendFileSync(path.join(t.dir, 'gui', 'panel-core.mjs'), '\n// local edit\n');
   assert.ok(hasFail(checkTool(t.dir), /kit: gui\/panel-core\.mjs differs from the kit/));
   fs.rmSync(path.join(t.dir, 'scripts', 'check-secrets.mjs'));

@@ -152,6 +152,9 @@ export const KIT = {
   'brief': 'scripts/brief.mjs',
   'lint-portability': 'scripts/lint-portability.mjs',
   'public-address': 'lib/public-address.mjs',
+  'problem-log': 'gui/problem-log.mjs',
+  'problem-report': 'gui/problem-report.js',
+  'problem-list': 'scripts/problems.mjs',
 };
 /**
  * @param {string} module A kit module name.

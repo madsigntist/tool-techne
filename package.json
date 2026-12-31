@@ -13,7 +13,7 @@
     "new-tool": "node scripts/new-tool.mjs",
     "check-standard": "node scripts/check-standard.mjs",
     "setup": "node scripts/install.mjs",
-    "test": "node --test test/standard.test.mjs test/public-address.test.mjs",
+    "test": "node --test test/standard.test.mjs test/public-address.test.mjs test/problem-log.test.mjs",
     "check": "node scripts/check.mjs"
   }
 }

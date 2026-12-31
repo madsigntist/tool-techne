@@ -287,7 +287,8 @@ manifest.test = STACKS[stack].test;
 if (!port) delete manifest.portEnv;
 manifest.kit = [...KIT_DEFAULT];
 if (profile === 'panel') {
-  manifest.kit.push('panel-core', 'panel-feedback', 'panel-ui', 'panel-tokens', 'check-colors', 'check-panel');
+  manifest.kit.push('panel-core', 'panel-feedback', 'panel-ui', 'panel-tokens', 'check-colors', 'check-panel',
+      'problem-log', 'problem-report', 'problem-list');
 }
 if (guard) {
   manifest.guard = {open: ['data']};

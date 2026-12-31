@@ -5,6 +5,15 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
 
 ## Unreleased
 
+- **Report a problem** in the panel menu of new tools. The panel keeps what
+  went wrong for 30 days, on the user's computer, with passwords, emails,
+  user names and signed links taken out before it is written. The user reads
+  the report, saves it as a file and sends it: the tool sends nothing. The
+  same fault has the same code on every computer, and
+  `node scripts/problems.mjs <folder>` counts them. For a tool you have, add
+  `problem-log`, `problem-report` and `problem-list` to `tool.json` `kit`,
+  sync, and add the lines at the top of `gui/problem-log.mjs` to its server
+  and page. A tool can take out more with `hide`.
 - **Standard 4: a design step, at the start and every time a tool grows.**
   `guides/design-choices.md` asks about the job, recommends one option for
   each choice (storage, where it runs, who can get in, outside services),
