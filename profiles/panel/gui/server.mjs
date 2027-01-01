@@ -102,7 +102,9 @@ function records() {
 const server = http.createServer(async (req, res) => {
   if (!localOnly(req, res)) return;
   problems.watch(req, res);
-  const u = new URL(req.url, 'http://localhost');
+  // Not new URL(): an address it cannot read would end the panel.
+  const u = URL.parse(req.url, 'http://localhost');
+  if (!u) return send(res, 400, {error: 'not a valid address'});
   try {
     // The old-code banner, Restart panel and gui/feedback.js.
     if (self(req, res, u)) return;

@@ -15,6 +15,11 @@ their causes are in [DEFECT-REGISTER.md](DEFECT-REGISTER.md).
   sync, and add the lines at the top of `gui/problem-log.mjs` to its server
   and page. A tool can take out more with `hide`, and save reports to a
   folder the team shares with `saveTo`.
+- **A web page can no longer stop a panel** by asking it for an address it
+  cannot read. New tools have this. In a tool you have, in
+  `gui/server.mjs`, replace `const u = new URL(req.url, 'http://localhost');`
+  with `const u = URL.parse(req.url, 'http://localhost');` and, on the next
+  line, `if (!u) return send(res, 400, {error: 'not a valid address'});`.
 - **`fetchPublic` can read just the start of a long page** (`cut: true`),
   for a tool that only needs its top.
 - **A ZIP that shows its user only what to double-click.** Set

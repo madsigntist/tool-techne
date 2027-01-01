@@ -52,6 +52,8 @@ test('private things are taken out, and an ordinary message is left alone', (t) 
     ['GET https://files.example/a.png?sig=abc123&x=1 failed', 'GET https://files.example/a.png?(taken out) failed'],
     ['https://me:pw@example.test/a', 'https://example.test/a'],
     ['mail pat@example.test now', 'mail (email) now'],
+    ['?to=pat%40example.test&x', '?to=(email)&x'],
+    ['{"u":"https:\\/\\/files.example\\/a?sig=abc"}', '{"u":"https:\\/\\/files.example\\/a?(taken out)"}'],
     ['Authorization: Bearer abcdefghijkl', 'Authorization: (taken out) (taken out)'],
     ['{"apiKey":"abcd1234"}', '{"apiKey":"(taken out)"}'],
     ['sent hunter2-long to it', 'sent (taken out) to it'],
@@ -112,6 +114,19 @@ test('a report says what failed and holds nothing private; old days go', async (
   assert.match(r.text, /Last problem\n.*\/api\/x\nTypeError: x is not a function/);
   await ask(log, '/api/problem/note', {kind: 'error', message: 'y is not defined', stack: 's', page: '/'});
   assert.match((await ask(log, '/api/problem/report', {})).text, /Last problem\n.*page\ny is not defined/);
+});
+
+test('a request another website made is not logged, and the panel\'s own is', (t) => {
+  const root = toolFolder(t);
+  const dir = path.join(root, 'logs');
+  const log = createProblemLog({root, dir});
+  for (const [url, from] of [['/theirs', 'cross-site'], ['/next-port', 'same-site'], ['/ours', 'same-origin'], ['/typed', undefined]]) {
+    const res = {statusCode: 404, end() {}};
+    log.watch({method: 'GET', url, headers: {'sec-fetch-site': from}}, res);
+    res.end('{"error":"not found"}');
+  }
+  const text = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('');
+  assert.deepEqual(text.match(/GET \/[\w-]+/g), ['GET /ours', 'GET /typed']);
 });
 
 test('a log that cannot be written stops nothing', (t) => {

@@ -131,6 +131,8 @@ place it had to guess.
 | --- | --- | --- | --- | --- | --- | --- |
 | 9.1 | A page on any other port of the same computer could run every action of every panel: start a job, change data, shut it down | `localOnly()` checked that a POST came from `localhost`, not from the panel's own port. To a browser another port is another site, but the check read them as one. One tool had fixed its own copy of the rule and the kit was never changed | The `Origin` must be the address the request was sent to, for every method that can change something. The panel test sends one from the next port and expects 403; positive-controlled 2026-12-30 by putting the old rule back | GATE | reviewer | no |
 | 9.2 | Asking a panel to run an action called `toString` ended the panel | The action list is a plain object, so a name every object has was found in it, and the text it built failed after the answer had started, where nothing could catch it | `createJobs().start()` refuses anything but a list of texts before it answers. The panel test asks for four such names and expects 400 and a panel still up; positive-controlled 2026-12-30 | GATE | reviewer | no |
+| 9.3 | Any web page could end a panel by asking it for `//`, in the middle of a job too | `new URL()` throws on an address it cannot read, and it stood before the `try` in the request handler. A GET carries no origin check, so an image on a page is enough | The skeleton's `gui/server.mjs` uses `URL.parse()` and answers 400. The panel test asks for two such addresses and expects a panel still up; positive-controlled 2026-12-31. A tool made before this has the line in its own `gui/server.mjs`, which the kit does not reach | GATE | reviewer | no |
+| 9.4 | Another website could fill a panel's problem log for the day, so a real fault later was not kept; emails written with `%40` and links with `\/` stayed in it | Every request answered with an error was logged, whoever made it. The patterns covered only the plain way to write each private thing | `watch()` leaves out a request another site made, and the patterns read both forms. Both in `test/problem-log.test.mjs` | GATE | reviewer | no |
 
 ---
 
@@ -149,6 +151,6 @@ Every row marked **Again?** = yes, and what that says about its tag.
 
 | | |
 | --- | --- |
-| Defects recorded | 44 |
-| Fixed by a gate or a generator | 39 |
+| Defects recorded | 46 |
+| Fixed by a gate or a generator | 41 |
 | Defect classes that recurred | 1 |

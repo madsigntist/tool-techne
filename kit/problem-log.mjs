@@ -75,8 +75,9 @@ export function cleaner(root, hide = [], who = {home: os.homedir(), user: os.use
   rules.push([/\b[a-z]:[\\/]+users[\\/]+[^\\/\s"'<>|:]+/gi, '~']);
   rules.push([/(?<![\w.])\/(?:home|Users)\/[^/\s"'<>|:]+/g, '~']);
   rules.push([/\b(https?:\/\/)[^\s/@"']+@/gi, '$1']);
-  rules.push([/(\bhttps?:\/\/[^\s"'<>?#]+)[?#](?!\(taken out\))[^\s"'<>]*/gi, '$1?(taken out)']);
-  rules.push([/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '(email)']);
+  // In JSON an address may be written https:\/\/.
+  rules.push([/(\bhttps?:(?:\\?\/){2}[^\s"'<>?#]+)[?#](?!\(taken out\))[^\s"'<>]*/gi, '$1?(taken out)']);
+  rules.push([/[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/gi, '(email)']);
   rules.push([/\b(bearer|basic)\s+[\w.~+/=-]{8,}/gi, '$1 (taken out)']);
   rules.push([/\b([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|authorization)["']?\s*[:=]\s*["']?)(?!\(taken out\))[^\s"',;]{4,}/gi, '$1(taken out)']);
   try {
@@ -268,7 +269,9 @@ export function createProblemLog({root, dir, hide = [], saveTo = () => ''}) {
 
   return {
     /**
-     * Notes each request answered with an error, and what it said.
+     * Notes each request answered with an error, and what it said. Not one
+     * another website's page made: it is not the person's problem, and
+     * enough of them would fill the day's log.
      * @param {!Object} req Request.
      * @param {!Object} res Response.
      * @return {void}
@@ -276,7 +279,7 @@ export function createProblemLog({root, dir, hide = [], saveTo = () => ''}) {
     watch(req, res) {
       const end = res.end;
       res.end = function(body, ...rest) {
-        if (res.statusCode >= 400) {
+        if (res.statusCode >= 400 && !/^(?:cross|same)-site$/.test(req.headers['sec-fetch-site'] || '')) {
           write('refused', {what: `${req.method} ${String(req.url).split('?')[0]}`, message: `${res.statusCode} ${
             typeof body === 'string' ? body.slice(0, 500) : ''}`.trim()});
         }

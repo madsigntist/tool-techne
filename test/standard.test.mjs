@@ -1486,6 +1486,8 @@ test('panel-core: refuses other hosts and origins, runs one job', async () => {
     for (const action of ['toString', 'constructor', 'hasOwnProperty', '__proto__']) {
       assert.equal((await req('POST', '/api/run', {}, JSON.stringify({action}))).status, 400, action);
     }
+    // An address that cannot be read: any web page may ask for it (9.3).
+    for (const p of ['//', 'http://[']) assert.equal((await req('GET', p)).status, 400, p);
     assert.equal((await req('GET', '/api/state')).status, 200, 'the panel is still up');
     assert.equal((await req('POST', '/api/run', {}, JSON.stringify({action: 'status', record: '../x'}))).status, 400);
     const ok = await req('POST', '/api/run', {}, JSON.stringify({action: 'status', record: 'acme'}));
